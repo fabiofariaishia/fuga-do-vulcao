@@ -44,7 +44,22 @@
 | Em pé | 1363x1906 | 2005 | 16,7 ms | 16,7 ms | 66,6 ms (um quadro, na chuva de cartas) |
 | Deitado | 2276x1136 | 2012 | 16,7 ms | 16,8 ms | 33,4 ms |
 
-O Chrome do aparelho entregou no máximo 60 quadros por segundo; falta medir os 90 no APK. A medição é anterior aos bonecos personalizáveis: repetir na junção.
+O Chrome do aparelho entregou no máximo 60 quadros por segundo; falta medir os 90 no APK. A tabela acima é anterior aos bonecos personalizáveis.
+
+### Jogo completo (build de produção, `vite preview`, 29/12/2026)
+
+30 s por orientação no Chrome do Redmi Pad 2, 1 pessoa e 3 robôs, partidas retomadas de estados gerados pelo motor: andar com lava subindo (8 s), bola de fogo com explosão (7 s), terremoto (8 s) e vitória (7 s). "Desenhando" conta só os intervalos em que a cena desenhou.
+
+| Orientação | Canvas | Intervalos | Quadros | Mediana | p95 | Pior |
+|---|---|---|---|---|---|---|
+| Em pé | 1363x1906 | desenhando | 1102 | 16,7 ms | 16,8 ms | 66,7 ms |
+| Em pé | 1363x1906 | todos | 1740 | 16,7 ms | 20,1 ms | 83,3 ms |
+| Deitado | 2276x1136 | desenhando | 1100 | 16,7 ms | 16,8 ms | 83,3 ms |
+| Deitado | 2276x1136 | todos | 1749 | 16,7 ms | 20,1 ms | 83,3 ms |
+
+Meta (mediana até 16,7 ms e p95 até 33 ms) cumprida, sem mudar pixels, sombras ou partículas.
+
+Leitura a essa resolução (capturas do aparelho, com a barra do Chrome): as famílias das casas se distinguem pelo formato e os símbolos se reconhecem; os bonecos são o que mais aparece, e os chapéus os diferenciam. Ressalva: bonecos em casas vizinhas, uma atrás da outra, se cobrem em parte (o tamanho de quem está sozinho é a causa; baixar de 1,35 reduz).
 
 ## Demonstração
 
