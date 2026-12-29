@@ -1,4 +1,4 @@
-import { CORES, REGRAS_PADRAO, type Cor, type Regras } from '../shared/config';
+import { AJUDAS, CORES, REGRAS_PADRAO, type Ajudas, type Cor, type Regras } from '../shared/config';
 import type { Deposito, Jogador } from './armazenamento';
 import { limparNome, type Assento, type Rascunho } from './partida-config';
 
@@ -18,12 +18,12 @@ const comoObjeto = (valor: unknown): Record<string, unknown> =>
 
 function lerRegras(valor: unknown): Regras {
   const bruto = comoObjeto(valor);
-  const padrao = REGRAS_PADRAO[bruto.modo === 'rapido' ? 'rapido' : 'classico'];
-  const opcao = (chave: 'sairComUm' | 'bloqueio' | 'bonus') => {
+  const regras = { ...REGRAS_PADRAO[bruto.modo === 'rapido' ? 'rapido' : 'aventura'] };
+  for (const chave of Object.keys(AJUDAS.familia) as (keyof Ajudas)[]) {
     const lido = bruto[chave];
-    return typeof lido === 'boolean' ? lido : padrao[chave];
-  };
-  return { modo: padrao.modo, sairComUm: opcao('sairComUm'), bloqueio: opcao('bloqueio'), bonus: opcao('bonus') };
+    if (typeof lido === 'boolean') regras[chave] = lido;
+  }
+  return regras;
 }
 
 /** Última montagem usada. Devolve undefined se não houver uma que ainda dê partida. */

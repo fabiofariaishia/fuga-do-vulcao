@@ -17,7 +17,10 @@ const rascunho: Rascunho = {
     amarelo: { tipo: 'humano', jogadorId: 'a' },
     azul: { tipo: 'vazio' },
   },
-  regras: { modo: 'rapido', sairComUm: true, bloqueio: true, bonus: false },
+  regras: {
+    modo: 'rapido', cartasParaQuemEstaAtras: false, protecaoDepoisDoAtaque: true, castigosLeves: true,
+    ninguemSai: false, miraAssistida: false, chegadaLivre: true,
+  },
   nomes: { vermelho: 'Lia' },
 };
 
@@ -45,9 +48,14 @@ describe('última montagem', () => {
         amarelo: { tipo: 'vazio' },
         azul: { tipo: 'vazio' },
       },
-      regras: REGRAS_PADRAO.classico,
+      regras: REGRAS_PADRAO.aventura,
       nomes: {},
     });
+  });
+
+  it('aproveita as ajudas salvas que forem lógicas e completa o resto', () => {
+    const lido = lerMontagem(deposito({ ...rascunho, regras: { modo: 'classico', castigosLeves: true, ninguemSai: 'sim', bonus: true } }), []);
+    expect(lido?.regras).toEqual({ ...REGRAS_PADRAO.aventura, castigosLeves: true });
   });
 
   it('limpa nome salvo e não repete jogador em duas cores', () => {
