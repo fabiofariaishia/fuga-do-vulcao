@@ -21,9 +21,9 @@ export function jogarPartida(
 }
 
 /** Fração de vitórias de `a` contra `b`, dois a dois, alternando as cores. */
-export function disputa(a: Nivel, b: Nivel, partidas: number, regras: Regras = REGRAS_PADRAO.aventura): number {
+export function disputa(a: Nivel, b: Nivel, partidas: number, regras: Regras = REGRAS_PADRAO.aventura, desde = 0): number {
   let vitorias = 0;
-  for (let s = 0; s < partidas; s++) {
+  for (let s = desde; s < desde + partidas; s++) {
     const corDeA: Cor = s % 2 ? 'vermelho' : 'verde';
     const corDeB: Cor = s % 2 ? 'verde' : 'vermelho';
     if (jogarPartida(regras, { [corDeA]: a, [corDeB]: b }, s).fim.vencedor === corDeA) vitorias++;
