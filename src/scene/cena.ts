@@ -17,7 +17,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pontoDeQueda } from '../engine/bola';
 import type { EstadoJogo, Evento, Motivo } from '../engine/tipos';
 import { CASAS } from '../engine/trilha';
-import type { Cor } from '../shared/config';
+import type { Aparencia, Cor } from '../shared/config';
 import type { Ajustes } from '../ui/armazenamento';
 import { CameraDoJogo, type Area } from './camera';
 import { criarLava } from './lava';
@@ -127,7 +127,12 @@ export class Cena implements ContratoCena {
   private largura = 1;
   private altura = 1;
 
-  constructor(private canvas: HTMLCanvasElement, estado: EstadoJogo) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    estado: EstadoJogo,
+    /** Roupa de cada um; quem faltar usa `APARENCIA_PADRAO`. Ainda não desenhada. */
+    readonly aparencias: Partial<Record<Cor, Aparencia>> = {},
+  ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setClearColor('#0f87b3');
     // o cenário não se mexe: a sombra é calculada uma vez e refeita só quando algo desmorona
