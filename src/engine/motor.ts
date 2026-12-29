@@ -6,7 +6,7 @@ import type { Cor, Regras } from '../shared/config';
 import { comprar } from './cartas';
 import { pousar, RECUO_MAXIMO_LEVE } from './casas';
 import { casasAFrente, copiar, daCor, inteiro, vivos, type Contexto } from './contexto';
-import { andar, bolaDeFogo, conferirLava, defendeu, marcarAtaque, mover, perdeMaisQue, recuar, trilhaDeVolta } from './movimento';
+import { andar, bolaDeFogo, conferirLava, defendeu, marcarAtaque, mover, limiteAjuda, recuar, trilhaDeVolta } from './movimento';
 import type { Acao, EstadoJogo, JogadorEstado, Resultado, TipoCarta } from './tipos';
 import { BARCO, CASAS, INICIO, LAVA, SAIDA_RAPIDA, ULTIMA_DA_LAVA } from './trilha';
 
@@ -195,7 +195,7 @@ function troca(c: Contexto, j: JogadorEstado, alvo: JogadorEstado): void {
   if (ataque && defendeu(c, alvo, true)) return;
   // castigos leves: quem perde lugar volta no máximo 4
   const [de, para] = vantagem > 0 ? [minha, dele] : [dele, minha];
-  const leve = c.e.regras.castigosLeves && perdeMaisQue(de, para, RECUO_MAXIMO_LEVE);
+  const leve = c.e.regras.castigosLeves && limiteAjuda(de, para, RECUO_MAXIMO_LEVE);
   if (leve && vantagem > 0) recuar(c, j, RECUO_MAXIMO_LEVE, 'troca');
   else mover(c, j, [dele], 'troca', false);
   if (leve && vantagem < 0) recuar(c, alvo, RECUO_MAXIMO_LEVE, 'troca');

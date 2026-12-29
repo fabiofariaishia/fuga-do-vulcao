@@ -34,13 +34,12 @@ export function trilhaDeVolta(casa: number, n: number): number[] {
 }
 
 /**
- * Indo de `de` para `para`, perde-se mais de `n` casas? Conta as casas da trilha de volta; se `para`
- * está em outro caminho (o outro lado de uma bifurcação), conta pelo avanço.
+ * Recuar só `n` casas a partir de `de` deixa a pessoa à frente de `para`, o lugar que a troca lhe
+ * daria? Só então o limite dos castigos leves vale: ele nunca deixa pior do que a própria troca.
  */
-export function perdeMaisQue(de: number, para: number, n: number): boolean {
-  const passos = trilhaDeVolta(de, CASAS.length).indexOf(para);
-  if (passos >= 0) return passos >= n;
-  return (CASAS[de]!.avanco - CASAS[para]!.avanco) * BARCO > n + 1e-9;
+export function limiteAjuda(de: number, para: number, n: number): boolean {
+  const fim = trilhaDeVolta(de, n).at(-1) ?? de;
+  return CASAS[fim]!.avanco > CASAS[para]!.avanco;
 }
 
 /** Quem recuar para dentro da lava precisa passar por `conferirLava` em seguida. */

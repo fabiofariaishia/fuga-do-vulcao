@@ -542,6 +542,14 @@ describe('detalhes de regra', () => {
     expect([j(r.estado, 0).casa, j(r.estado, 1).casa]).toEqual([64, 35]);
   });
 
+  it('castigos leves nunca deixam pior do que a própria troca', () => {
+    const e = jogo({ castigosLeves: true });
+    por(e, 0, 65, ['troca']);
+    por(e, 1, 37);
+    const r = carta(e, { alvo: corDe(e, 1) });
+    expect([j(r.estado, 0).casa, j(r.estado, 1).casa]).toEqual([37, 65]);
+  });
+
   it('quem está à frente na troca, com castigos leves, recua no máximo 4', () => {
     const e = jogo({ castigosLeves: true });
     por(e, 0, 40, ['troca']);
