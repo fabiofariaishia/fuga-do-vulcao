@@ -1,56 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import type { Evento } from '../../src/engine/tipos';
+import type { Evento, Motivo } from '../../src/engine/tipos';
+import type { Cor } from '../../src/shared/config';
 import { encenarJogada, type Palco } from '../../src/scene/roteiro';
 
-function encenar(eventos: Evento[]) {
+async function encenar(eventos: Evento[]) {
   const log: string[] = [];
   const palco: Palco = {
-    async caminhar(e, pousou) {
-      for (const p of e.caminho) {
+    async mover(grupo, pisou) {
+      log.push(`move ${grupo.map((e) => e.cor).join('+')}`);
+      for (const casa of grupo[0]!.andando ? grupo[0]!.caminho : []) {
         await Promise.resolve();
-        log.push(`pousa ${p}`);
-        pousou(p);
+        log.push(`pousa ${casa}`);
+        pisou();
       }
     },
-    async capturar(e) {
-      log.push(`queda ${e.peao}`);
-      await Promise.resolve();
-      log.push(`na base ${e.peao}`);
+    async efeito(e) {
+      log.push(`anima ${e.tipo}`);
     },
-    chegar: () => log.push('brilho'),
   };
-  return encenarJogada(eventos, palco, {
-    evento: (e) => log.push(`som ${e.tipo}`),
+  await encenarJogada(eventos, palco, {
+    evento: (e) => log.push(`aviso ${e.tipo}`),
     passo: () => log.push('passo'),
-  }).then(() => log);
+  });
+  return log;
 }
 
+const moveu = (cor: Cor, motivo: Motivo, andando = false): Evento =>
+  ({ tipo: 'moveu', cor, de: 3, para: 5, caminho: [4, 5], andando, motivo });
+
 describe('encenarJogada', () => {
-  it('um passo por casa, "moveu" no fim do caminho e cada captura no início da queda', async () => {
-    const log = await encenar([
-      { tipo: 'moveu', cor: 'vermelho', peao: 0, de: 3, para: 5, caminho: [4, 5] },
-      { tipo: 'capturou', cor: 'vermelho', vitima: 'verde', peao: 1, de: 44 },
-      { tipo: 'capturou', cor: 'vermelho', vitima: 'azul', peao: 2, de: 18 },
-      { tipo: 'jogaDeNovo', cor: 'vermelho', motivo: 'captura' },
-    ]);
-    expect(log).toEqual([
-      'pousa 4', 'passo', 'pousa 5', 'passo', 'som moveu',
-      'som capturou', 'queda 1', 'na base 1',
-      'som capturou', 'queda 2', 'na base 2',
+  it('andando: um passo por casa e o aviso ao chegar; depois o efeito da casa', async () => {
+    expect(await encenar([moveu('vermelho', 'dado', true), { tipo: 'caiu', cor: 'vermelho', casa: 5, efeito: 'catapulta' }])).toEqual([
+      'move vermelho', 'pousa 4', 'passo', 'pousa 5', 'passo', 'aviso moveu', 'aviso caiu', 'anima caiu',
     ]);
   });
 
-  it('saindo da base não há som de passo', async () => {
-    const log = await encenar([{ tipo: 'moveu', cor: 'vermelho', peao: 0, de: -1, para: 0, caminho: [0] }]);
-    expect(log).toEqual(['pousa 0', 'som moveu']);
+  it('voando: o aviso sai junto com a decolagem', async () => {
+    expect(await encenar([moveu('verde', 'catapulta')])).toEqual(['aviso moveu', 'move verde']);
   });
 
-  it('"chegou" soa depois do caminho e "venceu" fica para quem comemora', async () => {
-    const log = await encenar([
-      { tipo: 'moveu', cor: 'vermelho', peao: 0, de: 55, para: 56, caminho: [56] },
-      { tipo: 'chegou', cor: 'vermelho', peao: 0 },
+  it.each(['troca', 'redemoinho', 'vento', 'terremoto'] as const)('%s move todos ao mesmo tempo', async (motivo) => {
+    expect(await encenar([moveu('vermelho', motivo), moveu('azul', motivo)])).toEqual(['aviso moveu', 'aviso moveu', 'move vermelho+azul']);
+  });
+
+  it('atingidos pela bola de fogo voam um de cada vez', async () => {
+    const log = await encenar([moveu('vermelho', 'bolaDeFogo'), moveu('azul', 'bolaDeFogo')]);
+    expect(log).toEqual(['aviso moveu', 'move vermelho', 'aviso moveu', 'move azul']);
+  });
+
+  it('todo evento é avisado uma vez, inclusive a vitória', async () => {
+    const eventos: Evento[] = [
+      { tipo: 'lavaSubiu', de: -1, para: 0.1 },
+      { tipo: 'passouVez', cor: 'vermelho' },
       { tipo: 'venceu', cor: 'vermelho' },
-    ]);
-    expect(log).toEqual(['pousa 56', 'passo', 'som moveu', 'som chegou', 'brilho']);
+    ];
+    expect((await encenar(eventos)).filter((l) => l.startsWith('aviso'))).toEqual(['aviso lavaSubiu', 'aviso passouVez', 'aviso venceu']);
   });
 });
