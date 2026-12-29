@@ -20,3 +20,4 @@
 - Editor de bonecos juntado (69 testes de telas). A prévia 3D ainda usa desenho provisório; o definitivo vem da frente cena.
 - Conferência independente das regras juntada. Rodada funda (SEMENTES=20): 210 testes, nenhuma divergência. Restam 2 falhas em tests/bot (força do difícil e tempo do teste), com a frente regras. O Ludo atualizou voltar e som; a frente partida está trazendo o que serve.
 - Partida real juntada: Rápido e Aventura jogados até a vitória só com toques no Chrome, 583 testes, build ok. Em andamento: trilha com menos buracos (regras) e retoques da HUD (partida). Depois: APK, emulador e tablet.
+- Trilha final juntada (7 buracos, 20 casas comuns, Aventura 8,6 min e Rápido 4,8 min de mediana). Suíte: 589 testes. APK de depuração gerado às 20h02 (12,5 MB). Teste no emulador em andamento. Tablet: Ludo em primeiro plano; perguntado à sessão do Ludo quando fica livre.

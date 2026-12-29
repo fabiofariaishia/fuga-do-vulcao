@@ -19,7 +19,7 @@ import { moldura } from './moldura';
 let rascunho: Rascunho | undefined;
 
 const MODOS: ReadonlyArray<readonly [Modo, string, string]> = [
-  ['aventura', 'Aventura', 'De 10 a 15 minutos.'],
+  ['aventura', 'Aventura', 'De 8 a 11 minutos.'],
   ['rapido', 'Rápido', 'Uns 5 minutos.'],
 ];
 const ESTILOS: Record<Estilo, [nome: string, resumo: string]> = {
