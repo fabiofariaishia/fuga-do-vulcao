@@ -5,7 +5,7 @@ import { validarConfig } from '../partida/config';
 import type { ConfigPartida } from './config';
 
 export interface PartidaSalva {
-  versao: 1;
+  versao: 2;
   salvaEm: number;
   config: ConfigPartida;
   estado: EstadoJogo;
@@ -31,9 +31,9 @@ export function lerPartida(d: DepositoPartida = depositoPadrao): PartidaSalva | 
     } catch {
       // JSON quebrado: descartado abaixo
     }
-    const config = v?.versao === 1 ? validarConfig(v.config) : null;
+    const config = v?.versao === 2 ? validarConfig(v.config) : null;
     const estado = config && validarEstado(config, v!.estado);
-    if (config && estado) return { versao: 1, salvaEm: Number(v!.salvaEm) || 0, config, estado };
+    if (config && estado) return { versao: 2, salvaEm: Number(v!.salvaEm) || 0, config, estado };
     apagarPartida(d);
   } catch {
     // armazenamento bloqueado
@@ -43,7 +43,7 @@ export function lerPartida(d: DepositoPartida = depositoPadrao): PartidaSalva | 
 
 /** `false` quando não deu para gravar; o save anterior sai, para não repetir jogadas na volta. */
 export function salvarPartida(config: ConfigPartida, estado: EstadoJogo, d: DepositoPartida = depositoPadrao): boolean {
-  const salva: PartidaSalva = { versao: 1, salvaEm: Date.now(), config, estado };
+  const salva: PartidaSalva = { versao: 2, salvaEm: Date.now(), config, estado };
   try {
     d.setItem(CHAVE_PARTIDA, JSON.stringify(salva));
     return true;

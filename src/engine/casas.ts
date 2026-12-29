@@ -2,8 +2,8 @@
 import { comprar } from './cartas';
 import type { Cor } from '../shared/config';
 import { miraPara } from './bola';
-import { casasAFrente, inteiro, tipoAtual, ultimo, vencer, vivos, type Contexto } from './contexto';
-import { bolaDeFogo, conferirLava, defendeu, derrubar, mover, recuar, trilhaDeVolta } from './movimento';
+import { inteiro, tipoAtual, ultimo, vencer, vivos, type Contexto } from './contexto';
+import { bolaDeFogo, conferirLava, defendeu, derrubar, mover, perdeMaisQue, recuar, trilhaDeVolta } from './movimento';
 import { MAX_CARTAS, type EventoGeral, type JogadorEstado, type TipoCasa } from './tipos';
 import { BARCO, CASAS, CIPO } from './trilha';
 
@@ -114,7 +114,7 @@ function redemoinho(c: Contexto, j: JogadorEstado): void {
   const outro = ultimo(c.e);
   if (outro === j || defendeu(c, j, false)) return;
   const [minha, dele] = [j.casa, outro.casa];
-  if (c.e.regras.castigosLeves && casasAFrente(j, outro) > RECUO_MAXIMO_LEVE + 1e-9) {
+  if (c.e.regras.castigosLeves && perdeMaisQue(minha, dele, RECUO_MAXIMO_LEVE)) {
     recuar(c, j, RECUO_MAXIMO_LEVE, 'redemoinho');
   } else mover(c, j, [dele], 'redemoinho', false);
   mover(c, outro, [minha], 'redemoinho', false);
