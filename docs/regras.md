@@ -119,26 +119,26 @@ Feitas com `npx vite-node tests/medicao/balanco.ts ritmo|estilos|duelos|atalhos`
 
 | Partida (ajudas Família) | Mediana | 90% terminam até | Vitórias por ordem de início |
 |---|---|---|---|
-| Aventura, 4 | 10,6 min | 14,1 min | 25 / 25 / 24 / 26 % |
-| Aventura, 3 | 8,1 min | 10,8 min | 33 / 34 / 33 % |
-| Aventura, 2 | 5,5 min | 7,5 min | 49 / 51 % |
-| Rápido, 4 | 5,4 min | 7,8 min | 27 / 25 / 23 / 25 % |
-| Rápido, 3 | 4,1 min | 5,8 min | 36 / 32 / 32 % |
-| Rápido, 2 | 2,8 min | 4,0 min | 53 / 47 % |
+| Aventura, 4 | 10,4 min | 13,8 min | 24 / 25 / 25 / 26 % |
+| Aventura, 3 | 7,9 min | 10,6 min | 33 / 35 / 33 % |
+| Aventura, 2 | 5,4 min | 7,3 min | 49 / 51 % |
+| Rápido, 4 | 5,1 min | 7,6 min | 26 / 25 / 24 / 25 % |
+| Rápido, 3 | 3,9 min | 5,7 min | 36 / 32 / 32 % |
+| Rápido, 2 | 2,7 min | 4,0 min | 53 / 47 % |
 
 | Com 4 médios | Mediana | Alguém eliminado | A lava decide |
 |---|---|---|---|
-| Aventura, Crianças | 10,2 min | 0 % | 0 % |
-| Aventura, Desafio | 11,7 min | 40 % | 10 % |
-| Rápido, Crianças | 5,1 min | 0 % | 0 % |
-| Rápido, Desafio | 5,7 min | 60 % | 29 % |
+| Aventura, Crianças | 9,9 min | 0 % | 0 % |
+| Aventura, Desafio | 11,6 min | 39 % | 8 % |
+| Rápido, Crianças | 5,0 min | 0 % | 0 % |
+| Rápido, Desafio | 5,6 min | 58 % | 23 % |
 
-- Por partida de 4 na Aventura: 14 trocas de líder, 17 bolas de fogo, 23 rodadas. No Rápido: 9 trocas, 11 bolas, 12 rodadas.
+- Por partida de 4 na Aventura: 14 trocas de líder, 17 bolas de fogo, 22 rodadas. No Rápido: 9 trocas, 11 bolas, 11 rodadas.
 | Duelo (2 jogadores, Aventura, 4000 partidas) | Vitórias do primeiro |
 |---|---|
-| Médio x Fácil | 60,6 % |
-| Difícil x Médio | 65,8 % |
-| Difícil x Fácil | 75,3 % |
+| Médio x Fácil | 60,3 % |
+| Difícil x Médio | 65,2 % |
+| Difícil x Fácil | 75,0 % |
 
 - O dado pesa muito: o que separa os níveis é sobretudo quando usar as cartas. Mirar e escolher o caminho rendem pouco (cerca de 50 % isolados).
 - Atalhos: chegam antes do caminho principal em 60 % dos casos (casa 14) e 49 % (casa 36), com empate valendo meio.

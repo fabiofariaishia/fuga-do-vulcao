@@ -22,7 +22,7 @@ const TIPOS: Readonly<Record<number, TipoCasa>> = {
   34: 'buraco', 35: 'vulcao', 36: 'buraco', 37: 'areiaMovedica', 38: 'bau', 39: 'buraco', 40: 'buraco', 41: 'vulcao',
   42: 'evento', 43: 'desmorona', 44: 'buraco', 45: 'bau', 46: 'macaco', 47: 'escudo', 48: 'buraco',
   49: 'vulcao', 50: 'redemoinho', 51: 'areiaMovedica', 52: 'bau', 53: 'vulcao', 54: 'buraco',
-  55: 'areiaMovedica', 56: 'buraco', 57: 'vulcao', 58: 'buraco', 59: 'barco',
+  55: 'areiaMovedica', 56: 'buraco', 57: 'vulcao', 59: 'barco',
 };
 /** Atalhos: mais curtos e mais perigosos. */
 const ATALHOS: readonly { de: number; ate: number; raio: number; tipos: TipoCasa[] }[] = [

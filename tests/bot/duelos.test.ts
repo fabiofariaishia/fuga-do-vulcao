@@ -13,7 +13,7 @@ async function vitorias(a: Nivel, b: Nivel, partidas: number): Promise<number> {
   return total / partidas;
 }
 
-// Medido com 4000 partidas (docs/regras.md): difícil x médio 66 %, médio x fácil 61 %.
+// Medido com 4000 partidas (docs/regras.md): difícil x médio 65 %, médio x fácil 60 %.
 describe('níveis dos robôs', () => {
   it('médio vence fácil', async () => {
     expect(await vitorias('medio', 'facil', 2000)).toBeGreaterThan(0.57);
