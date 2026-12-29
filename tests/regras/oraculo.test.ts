@@ -99,9 +99,12 @@ describe('areia, bifurcação e chegada', () => {
   });
 
   it('sai na 3ª tentativa, ou na 2ª com castigos leves', () => {
-    expect(rolar(preso(2), [rolou(1)]).estado.jogadores[0]!.preso).toBe(false);
-    expect(rolar(preso(1), [rolou(1)]).estado.jogadores[0]!.preso).toBe(true);
-    expect(rolar(preso(1, true), [rolou(1)]).estado.jogadores[0]!.preso).toBe(false);
+    // Pelo evento: a casa seguinte pode ser outra areia, que prende de novo (e pode pedir carta).
+    const soltou = (e: EstadoJogo) => tipos(rolar(e, [rolou(1),
+      { tipo: 'ganhouCarta', cor: 'vermelho', carta: 'ima' }]).eventos).includes('soltou');
+    expect(soltou(preso(2))).toBe(true);
+    expect(soltou(preso(1))).toBe(false);
+    expect(soltou(preso(1, true))).toBe(true);
   });
 
   it('na bifurcação o dado pergunta o caminho', () => {

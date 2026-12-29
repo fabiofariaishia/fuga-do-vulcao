@@ -37,6 +37,15 @@
 - Ordem dos jogadores girada (quem começa é livre).
 - Ações de pouco ou nenhum proveito podem ser listadas ou não: banana no templo ou onde já há banana, troca com quem está na mesma casa, ímã em quem está no templo, ataque barrado por proteção, botas que passam do barco, dado duplo com o dourado já ganho.
 
+## Em aberto (aguarda decisão)
+
+Troca (ou redemoinho) com `castigosLeves` quando o destino fica do outro lado de uma bifurcação, por exemplo quem está na casa 65 do atalho trocando com quem está na 37 da trilha principal.
+
+- Oráculo: compara o avanço com o da casa 4 passos atrás (35). Como a 37 está à frente da 35, vai para a 37.
+- Motor: conta a diferença de avanço x 59 (5 > 4) e manda para a 35, mais atrás do que a própria troca.
+
+A suíte padrão não chega a esse caso; a rodada funda (`SEMENTES=20`) falha nele em 3 combinações de ajudas.
+
 ## Não conferido
 
 - Sorteios em si: pesos das cartas (inclusive `cartasParaQuemEstaAtras`), que carta a lava toma, quem começa.
