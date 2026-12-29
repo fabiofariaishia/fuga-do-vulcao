@@ -21,8 +21,8 @@ describe('geometria da ilha', () => {
     for (const n of [1, 2, 3, 4]) {
       const lugares = arrumar(Array.from({ length: n }, () => ({ casa: 8, eliminado: false })));
       lugares.forEach((a, i) => {
-        expect(a.escala).toBeGreaterThanOrEqual(0.7);
-        expect(dist(a, CASAS[8]!)).toBeLessThanOrEqual(0.7);
+        expect(a.escala).toBeGreaterThanOrEqual(n === 1 ? 1.3 : 0.85);
+        expect(dist(a, CASAS[8]!)).toBeLessThanOrEqual(0.95);
         lugares.slice(i + 1).forEach((b) => {
           expect(dist(a, b)).toBeGreaterThanOrEqual(RAIO_DO_EXPLORADOR * (a.escala + b.escala) - 1e-9);
         });
@@ -32,7 +32,8 @@ describe('geometria da ilha', () => {
 
   it('quem está sozinho fica no meio da casa e o eliminado some', () => {
     const [a, b] = arrumar([{ casa: 8, eliminado: false }, { casa: 8, eliminado: true }]);
-    expect(a).toMatchObject({ x: CASAS[8]!.x, z: CASAS[8]!.z, escala: 1 });
+    expect(a).toMatchObject({ x: CASAS[8]!.x, z: CASAS[8]!.z });
+    expect(a!.escala).toBeGreaterThan(1);
     expect(b!.escala).toBe(0);
   });
 

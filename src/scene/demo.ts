@@ -3,7 +3,7 @@ import '../shared/tokens.css';
 import { pontoDeQueda } from '../engine/bola';
 import type { EstadoJogo, Evento, JogadorEstado, Motivo } from '../engine/tipos';
 import { CASAS, CIPO } from '../engine/trilha';
-import { CORES, REGRAS_PADRAO, type Cor } from '../shared/config';
+import { CORES, REGRAS_PADRAO, type Aparencia, type Cor } from '../shared/config';
 import { Cena } from './cena';
 import type { Mira } from './contrato';
 
@@ -22,7 +22,21 @@ const inicial = (): EstadoJogo => ({
 
 let estado = inicial();
 const canvas = document.getElementById('cena') as HTMLCanvasElement;
-const cena = new Cena(canvas, estado);
+// quatro visuais diferentes; `?roupas=1` troca, para conferir as demais opções
+const ROUPAS: Partial<Record<Cor, Aparencia>>[] = [
+  {
+    verde: { corpo: 'feminino', chapeu: 'palha', blusa: 'florida', baixo: 'saia' },
+    amarelo: { corpo: 'masculino', chapeu: 'bone', blusa: 'listrada', baixo: 'bermudaBolsos' },
+    azul: { corpo: 'feminino', chapeu: 'pirata', blusa: 'colete', baixo: 'saiaPregas' },
+  },
+  {
+    vermelho: { corpo: 'feminino', chapeu: 'bone', blusa: 'colete', baixo: 'saiaPregas' },
+    verde: { corpo: 'masculino', chapeu: 'pirata', blusa: 'listrada', baixo: 'bermuda' },
+    amarelo: { corpo: 'feminino', chapeu: 'explorador', blusa: 'florida', baixo: 'saia' },
+    azul: { corpo: 'masculino', chapeu: 'palha', blusa: 'lisa', baixo: 'bermudaBolsos' },
+  },
+];
+const cena = new Cena(canvas, estado, ROUPAS[Number(new URLSearchParams(location.search).get('roupas') ?? 0)]);
 const registro: string[] = [];
 const aviso = { evento: (e: Evento) => registro.push(e.tipo), passo: () => registro.push('passo') };
 
