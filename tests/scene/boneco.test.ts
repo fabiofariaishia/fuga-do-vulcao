@@ -36,13 +36,14 @@ describe('explorador', () => {
     const matiz = (c: Color) => c.getHSL({ h: 0, s: 0, l: 0 }, 'srgb-linear').h;
     const doJogador = matiz(new Color(HEX_COR[cor]));
     for (const aparencia of TODAS) {
-      let [total, daCor] = [0, 0];
+      let [total, daCor, desvio] = [0, 0, 0];
       for (const { cor: c, area } of areas(montarExplorador(cor, aparencia))) {
         total += area;
         if (neutros.some((n) => igual(n, c))) continue;
         daCor += area;
-        expect(Math.abs(matiz(c) - doJogador)).toBeLessThan(0.01);
+        desvio = Math.max(desvio, Math.abs(matiz(c) - doJogador));
       }
+      expect(desvio, JSON.stringify(aparencia)).toBeLessThan(0.01);
       expect(daCor / total, JSON.stringify(aparencia)).toBeGreaterThan(0.45);
     }
     // 128 modelos, triângulo a triângulo
