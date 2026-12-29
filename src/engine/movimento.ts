@@ -33,6 +33,16 @@ export function trilhaDeVolta(casa: number, n: number): number[] {
   return caminho;
 }
 
+/**
+ * Indo de `de` para `para`, perde-se mais de `n` casas? Conta as casas da trilha de volta; se `para`
+ * está em outro caminho (o outro lado de uma bifurcação), conta pelo avanço.
+ */
+export function perdeMaisQue(de: number, para: number, n: number): boolean {
+  const passos = trilhaDeVolta(de, CASAS.length).indexOf(para);
+  if (passos >= 0) return passos >= n;
+  return (CASAS[de]!.avanco - CASAS[para]!.avanco) * BARCO > n + 1e-9;
+}
+
 /** Quem recuar para dentro da lava precisa passar por `conferirLava` em seguida. */
 export function recuar(c: Contexto, j: JogadorEstado, n: number, motivo: Motivo, andando = false): void {
   mover(c, j, trilhaDeVolta(j.casa, n), motivo, andando);

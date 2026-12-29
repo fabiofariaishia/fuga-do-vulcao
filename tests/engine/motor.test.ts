@@ -143,7 +143,7 @@ describe('casas', () => {
   });
 
   const naAreia = (castigosLeves: boolean) => {
-    const e = cairEm(achar('areiaMovedica'), { castigosLeves }).estado;
+    const e = cairEm(26, { castigosLeves }).estado;
     expect(j(e, 0).preso).toBe(true);
     e.vez = 0;
     return e;
@@ -532,6 +532,14 @@ describe('detalhes de regra', () => {
       expect(doTipo(r.eventos, 'defendeu')[0]!.com).toBe('protecao');
       expect([j(r.estado, 0).casa, j(r.estado, 1).casa, j(r.estado, 1).escudo]).toEqual([10, 30, true]);
     }
+  });
+
+  it('castigos leves contam casas pela trilha: a partir do atalho, 3 casas cabem no limite', () => {
+    const e = jogo({ castigosLeves: true });
+    por(e, 0, 35, ['troca']);
+    por(e, 1, 64);
+    const r = carta(e, { alvo: corDe(e, 1) });
+    expect([j(r.estado, 0).casa, j(r.estado, 1).casa]).toEqual([64, 35]);
   });
 
   it('quem está à frente na troca, com castigos leves, recua no máximo 4', () => {
