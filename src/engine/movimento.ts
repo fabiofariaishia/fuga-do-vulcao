@@ -33,6 +33,15 @@ export function trilhaDeVolta(casa: number, n: number): number[] {
   return caminho;
 }
 
+/**
+ * Recuar só `n` casas a partir de `de` deixa a pessoa à frente de `para`, o lugar que a troca lhe
+ * daria? Só então o limite dos castigos leves vale: ele nunca deixa pior do que a própria troca.
+ */
+export function limiteAjuda(de: number, para: number, n: number): boolean {
+  const fim = trilhaDeVolta(de, n).at(-1) ?? de;
+  return CASAS[fim]!.avanco > CASAS[para]!.avanco;
+}
+
 /** Quem recuar para dentro da lava precisa passar por `conferirLava` em seguida. */
 export function recuar(c: Contexto, j: JogadorEstado, n: number, motivo: Motivo, andando = false): void {
   mover(c, j, trilhaDeVolta(j.casa, n), motivo, andando);
