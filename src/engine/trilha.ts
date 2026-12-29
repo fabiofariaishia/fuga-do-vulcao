@@ -1,4 +1,5 @@
 /** O caminho da ilha: espiral do templo, ao pé do vulcão, até o barco na praia. */
+import type { Modo } from '../shared/config';
 import type { Casa, TipoCasa } from './tipos';
 
 export const TOTAL_PRINCIPAL = 60;
@@ -14,11 +15,13 @@ export const ALCANCE_MAXIMO = 11;
 export const RAIO_DO_IMPACTO = 1.5;
 
 const TIPOS: Readonly<Record<number, TipoCasa>> = {
-  0: 'inicio', 3: 'bau', 5: 'catapulta', 7: 'vulcao', 9: 'buraco', 11: 'dadoDourado', 13: 'evento',
-  16: 'macaco', 17: 'bau', 19: 'escudo', 21: 'areiaMovedica', 23: 'vulcao', 25: 'cipo', 27: 'desmorona',
-  28: 'bau', 30: 'redemoinho', 32: 'jogaDeNovo', 34: 'buraco', 35: 'vulcao', 38: 'bau', 40: 'catapulta',
-  42: 'evento', 43: 'desmorona', 46: 'macaco', 47: 'escudo', 49: 'vulcao', 51: 'areiaMovedica', 52: 'bau',
-  54: 'redemoinho', 56: 'buraco', 57: 'vulcao', 59: 'barco',
+  0: 'inicio', 3: 'bau', 5: 'catapulta', 7: 'vulcao', 9: 'buraco', 10: 'bau', 11: 'dadoDourado', 12: 'vulcao',
+  13: 'evento', 16: 'macaco', 17: 'bau', 19: 'escudo', 21: 'areiaMovedica', 23: 'vulcao', 24: 'buraco',
+  25: 'cipo', 27: 'desmorona', 28: 'bau', 30: 'redemoinho', 31: 'vulcao', 32: 'jogaDeNovo', 34: 'buraco',
+  35: 'vulcao', 37: 'areiaMovedica', 38: 'bau', 39: 'buraco', 40: 'catapulta', 41: 'vulcao', 42: 'evento',
+  43: 'desmorona', 45: 'bau', 46: 'macaco', 47: 'escudo', 48: 'buraco', 49: 'vulcao', 50: 'redemoinho',
+  51: 'areiaMovedica', 52: 'bau', 53: 'vulcao', 54: 'redemoinho', 55: 'areiaMovedica', 56: 'buraco',
+  57: 'vulcao', 59: 'barco',
 };
 /** Atalhos: mais curtos e mais perigosos. */
 const ATALHOS: readonly { de: number; ate: number; raio: number; tipos: TipoCasa[] }[] = [
@@ -65,3 +68,22 @@ function montar(): Casa[] {
 }
 
 export const CASAS: readonly Casa[] = montar();
+
+/** Desvio máximo da queda quando a mira não é assistida. */
+export const DESVIO_DA_MIRA = 0.8;
+
+/** A lava para aqui: a casa 58 e o barco nunca são cobertos. */
+export const ULTIMA_DA_LAVA = BARCO - 2;
+
+/** Casa de saída no modo rápido. */
+export const SAIDA_RAPIDA = 18;
+/** A lava sobe no começo de cada rodada a partir de `inicio`, `passo` casas por vez. */
+export const LAVA: Readonly<Record<Modo, { inicio: number; passo: number }>> = {
+  aventura: { inicio: 9, passo: 1.4 },
+  rapido: { inicio: 5, passo: 1.6 },
+};
+
+/** Casa de trás de cada casa (no encontro dos caminhos, a do principal). */
+export const ANTERIORES: readonly (number | undefined)[] = CASAS.map(
+  (c) => CASAS.find((a) => a.proximas.includes(c.id))?.id,
+);
