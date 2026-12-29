@@ -10,7 +10,7 @@ interface ItemCatalogo { nome: string; texto: string; tom: 'bom' | 'ruim' | 'neu
 
 `icone()` devolve um SVG completo (96x96, viewBox 48x48, sem ids), que serve como `innerHTML` ou como imagem.
 
-Os textos de "Casca de banana", "Chuva de cartas" e "Escudo" supõem o efeito pelo nome: conferir com o motor na junção.
+É o catálogo único do jogo. Os textos seguem "Detalhes de regra" de `docs/decisoes.md`; conferir com o motor na junção.
 
 ## Telas (`index.html`)
 

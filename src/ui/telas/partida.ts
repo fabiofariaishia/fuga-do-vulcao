@@ -29,7 +29,7 @@ const ESTILOS: Record<Estilo, [nome: string, resumo: string]> = {
 const AJUDAS_NA_TELA: ReadonlyArray<readonly [keyof Ajudas, string, string]> = [
   ['cartasParaQuemEstaAtras', 'Força para quem está atrás', 'Quem está atrás ganha cartas melhores.'],
   ['protecaoDepoisDoAtaque', 'Proteção depois do ataque', 'Quem foi atacado fica a salvo até jogar.'],
-  ['castigosLeves', 'Castigos leves', 'Perde no máximo uma vez ou volta 4 casas.'],
+  ['castigosLeves', 'Castigos leves', 'Volta no máximo 4 casas e solta antes da areia.'],
   ['ninguemSai', 'Ninguém sai do jogo', 'A lava empurra para a frente, sem eliminar.'],
   ['miraAssistida', 'Mira assistida', 'Mostra onde a bola de fogo vai cair.'],
   ['chegadaLivre', 'Chegada livre', 'Passar do barco também vence.'],

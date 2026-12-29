@@ -38,7 +38,11 @@ const PAGINAS: Pagina[] = [
     titulo: 'Cartas', texto: `Guarde até ${MAX_CARTAS} cartas. Todo mundo vê.`,
     figura: () => grade((Object.keys(CATALOGO_CARTAS) as TipoCarta[]).map((c) => CATALOGO_CARTAS[c])),
   },
-  { titulo: 'Mira', texto: 'Na casa do vulcão, puxe para trás e solte. Quem for atingido volta 3 casas.', figura: () => cena(mira()) },
+  {
+    titulo: 'Como se defender', texto: 'Nada segura o terremoto nem a lava.',
+    figura: () => grade([CATALOGO_CASAS.escudo, CATALOGO_CARTAS.nemVem]),
+  },
+  { titulo: 'Mira', texto: 'Na casa do vulcão, puxe para trás e solte. Quem for atingido volta 3 casas. Sua bola nunca acerta você.', figura: () => cena(mira()) },
   {
     titulo: 'A lava sobe', texto: 'Corra! Quem a lava alcança perde uma carta e pula para a frente. Sem a ajuda "Ninguém sai", sai do jogo.',
     figura: () => cena(lava()),
