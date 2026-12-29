@@ -39,8 +39,15 @@ function ate(condicao: (e: EstadoJogo) => boolean): EstadoJogo {
   throw new Error('nenhuma partida chegou ao estado pedido');
 }
 
+/** A versão vem de um save de verdade: ela sobe quando a trilha muda. */
+const versaoAtual = (): number => {
+  const { d, dados } = deposito();
+  salvarPartida(config, nova(), d);
+  return (JSON.parse(dados.get(CHAVE_PARTIDA)!) as { versao: number }).versao;
+};
+
 const gravado = (estado: unknown, extra: object = {}) =>
-  JSON.stringify({ versao: 2, salvaEm: 1, config, estado, ...extra });
+  JSON.stringify({ versao: versaoAtual(), salvaEm: 1, config, estado, ...extra });
 
 describe('salvar e ler', () => {
   it.each([
@@ -90,7 +97,7 @@ describe('salvar e ler', () => {
   it.each([
     ['não é JSON', '{'],
     ['nulo', 'null'],
-    ['versão anterior, de outra trilha', gravado(nova(), { versao: 1 })],
+    ['versão anterior, de outra trilha', gravado(nova(), { versao: versaoAtual() - 1 })],
     ['config inválida', gravado(nova(), { config: { participantes: [] } })],
     ['estado recusado pelo motor', gravado({ ...nova(), vez: 9 })],
   ])('descarta o save: %s', (_nome, texto) => {
