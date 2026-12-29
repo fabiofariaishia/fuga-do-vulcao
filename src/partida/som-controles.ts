@@ -1,5 +1,5 @@
 /** Botões de efeitos e de música no tabuleiro, e o painel com os dois volumes. */
-import { alternar, comVolume, type Canal } from '../musica/escolha';
+import { alternar, comEscolha, comVolume, escolhaAtual, escolhaVizinha, nomeDaEscolha, type Canal } from '../musica/escolha';
 import type { Ajustes } from '../ui/armazenamento';
 import { ICONES } from '../ui/desenhos';
 import { ICONES_DO_SOM } from './icones';
@@ -35,9 +35,20 @@ export function montarControlesDeSom(
     if (canal === 'efeitos') controle.addEventListener('change', amostra);
     return h('label', {}, h('span', {}, rotulo), controle);
   };
-  const painel = h('div', { id: 'som-painel', role: 'dialog', 'aria-label': 'Volumes', hidden: true },
+  const faixa = h('output', { 'aria-live': 'polite' });
+  const seta = (passo: 1 | -1, rotulo: string, icone: string) =>
+    h('button', {
+      type: 'button', class: 'som-seta', 'aria-label': rotulo,
+      onclick: () => {
+        mudar(comEscolha(ajustes, escolhaVizinha(escolhaAtual(ajustes), passo)));
+        amostra();
+      },
+    }, desenho(icone));
+  const painel = h('div', { id: 'som-painel', role: 'dialog', 'aria-label': 'Som e música', hidden: true },
     volume('efeitos', 'Efeitos', ajustes.volumeEfeitos),
     volume('musica', 'Música', ajustes.volumeMusica),
+    h('div', { class: 'som-faixa' },
+      seta(-1, 'Música anterior', ICONES.voltar), faixa, seta(1, 'Próxima música', ICONES.avancar)),
   );
   const mais = h('button', {
     type: 'button', class: 'redondo', id: 'som-mais', 'aria-label': 'Ajustar os volumes', 'aria-expanded': 'false',
@@ -50,6 +61,7 @@ export function montarControlesDeSom(
   }
 
   function pintar(): void {
+    faixa.textContent = nomeDaEscolha(escolhaAtual(ajustes));
     for (const [botao, ligado, nome, icone, mudo] of [
       [efeitos, ajustes.som, 'Sons de efeitos', ICONES_DO_SOM.som, ICONES_DO_SOM.somDesligado],
       [musica, ajustes.musica, 'Música de fundo', ICONES_DO_SOM.musica, ICONES_DO_SOM.musicaDesligada],

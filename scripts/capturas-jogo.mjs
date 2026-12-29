@@ -24,13 +24,15 @@ await servidor.listen();
 const motor = await servidor.ssrLoadModule('/src/engine/motor.ts');
 const { escolherAcao } = await servidor.ssrLoadModule('/src/bot/bot.ts');
 const { REGRAS_PADRAO } = await servidor.ssrLoadModule('/src/shared/config.ts');
+const { salvarPartida } = await servidor.ssrLoadModule('/src/shared/retomada.ts');
 
+const roupa = (corpo, chapeu, blusa, baixo) => ({ corpo, chapeu, blusa, baixo });
 const config = {
   participantes: [
-    { cor: 'vermelho', nome: 'Marina', avatar: '🦊', tipo: 'humano' },
-    { cor: 'verde', nome: 'Robô Verde', avatar: '🤖', tipo: 'maquina', nivel: 'medio' },
-    { cor: 'amarelo', nome: 'Bernardo Lucas', avatar: '🐼', tipo: 'humano' },
-    { cor: 'azul', nome: 'Robô Azul', avatar: '🤖', tipo: 'maquina', nivel: 'dificil' },
+    { cor: 'vermelho', nome: 'Marina', avatar: '🦊', tipo: 'humano', aparencia: roupa('feminino', 'palha', 'florida', 'saiaPregas') },
+    { cor: 'verde', nome: 'Robô Verde', avatar: '🤖', tipo: 'maquina', nivel: 'medio', aparencia: roupa('masculino', 'bone', 'colete', 'bermudaBolsos') },
+    { cor: 'amarelo', nome: 'Bernardo Lucas', avatar: '🐼', tipo: 'humano', aparencia: roupa('masculino', 'pirata', 'listrada', 'bermuda') },
+    { cor: 'azul', nome: 'Robô Azul', avatar: '🤖', tipo: 'maquina', nivel: 'dificil', aparencia: roupa('feminino', 'explorador', 'lisa', 'saia') },
   ],
   regras: REGRAS_PADRAO.aventura,
 };
@@ -153,8 +155,10 @@ async function fotografar([tela, opcoes]) {
     pagina.setDefaultTimeout(60000);
     pagina.on('console', (m) => ['error', 'warning'].includes(m.type()) && erros.push(`${tela} ${nome}: ${m.text()}`));
     pagina.on('pageerror', (e) => erros.push(`${tela} ${nome}: ${e.message}`));
-    const salva = { versao: 1, salvaEm: 1, config: nome === 'fim' ? robos : config, estado: ESTADOS[estado].estado };
-    await pagina.addInitScript((texto) => localStorage.setItem('fugavulcao.partida', texto), JSON.stringify(salva));
+    // o próprio jogo monta o save, com a versão que ele aceita
+    let texto = '';
+    salvarPartida(nome === 'fim' ? robos : config, ESTADOS[estado].estado, { setItem: (_c, v) => (texto = v) });
+    await pagina.addInitScript((v) => localStorage.setItem('fugavulcao.partida', v), texto);
     await pagina.goto(`${servidor.resolvedUrls.local[0]}jogo.html?retomar=1`);
     await pagina.waitForSelector(nome === 'fim' ? '#hud' : '#opcoes button:enabled');
     await preparar?.(pagina);

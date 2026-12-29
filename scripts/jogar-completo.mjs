@@ -53,6 +53,15 @@ async function recarregar(fase, seletor) {
   await pagina.waitForSelector(seletor);
   const depois = await salva();
   recarregadas[fase] = JSON.stringify(antes.estado) === JSON.stringify(depois.estado);
+  recarregadasRoupa.push(await vestido());
+}
+
+const roupa = { corpo: 'feminino', chapeu: 'pirata', blusa: 'florida', baixo: 'saiaPregas' };
+const recarregadasRoupa = [];
+/** A partida salva guarda a roupa escolhida para o vermelho? */
+async function vestido() {
+  const { aparencia } = (await salva()).config.participantes.find((p) => p.cor === 'vermelho');
+  return Object.entries(roupa).every(([campo, valor]) => aparencia?.[campo] === valor);
 }
 
 try {
@@ -62,8 +71,14 @@ try {
   await tocar('a[href="#/partida"]');
   await tocar(`[data-modo="${modo}"]`);
   for (let i = 1; i < pessoas; i++) await tocar('[aria-label="Mais pessoas"]');
+  // veste o boneco da primeira pessoa
+  await tocar('[data-foco="vermelho-boneco"]');
+  for (const [campo, valor] of Object.entries(roupa)) await tocar(`[data-campo="${campo}"][data-valor="${valor}"]`);
+  await tocar('dialog button:has-text("Pronto")');
   await tocar('button:has-text("Começar partida")');
   await pagina.waitForURL(/jogo\.html/);
+  await pagina.waitForSelector(PRONTO);
+  const aparencia = { noTabuleiro: await vestido() };
 
   const comeco = Date.now();
   let vencedor = null;
@@ -106,11 +121,19 @@ try {
     }
   }
   const sobrou = await salva();
+  aparencia.depoisDeRecarregar = recarregadasRoupa.every(Boolean) && recarregadasRoupa.length > 0;
+  if (vencedor) {
+    await tocar('#janela-principal');
+    await pagina.waitForSelector('#janela', { state: 'hidden' });
+    await pagina.waitForSelector(PRONTO);
+    aparencia.naRevanche = await vestido();
+  }
   console.log(JSON.stringify({
     modo, pessoas, vencedor, segundos: Math.round((Date.now() - comeco) / 1000),
-    toques: contagem, mirasDistintas: miras.size, recarregouIgual: recarregadas, saveApagado: sobrou === null, erros,
+    toques: contagem, mirasDistintas: miras.size, recarregouIgual: recarregadas, saveApagado: sobrou === null, aparencia, erros,
   }, null, 1));
-  if (!vencedor || erros.length || Object.values(recarregadas).includes(false)) process.exitCode = 1;
+  const falhou = Object.values(recarregadas).includes(false) || Object.values(aparencia).includes(false);
+  if (!vencedor || erros.length || falhou) process.exitCode = 1;
 } catch (e) {
   console.log(e.message.split('\n').slice(0, 6).join('\n'));
   console.log(JSON.stringify({ toques: contagem, recarregouIgual: recarregadas, erros, salva: (await salva())?.estado }));

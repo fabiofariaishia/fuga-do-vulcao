@@ -1,12 +1,18 @@
 import './estilo/base.css';
 import './estilo/telas.css';
+import { ligarVoltar } from '../plataforma/voltar';
 import { aplicarMovimento, type Tela } from './contexto';
+import { ligarSomDosBotoes } from './toque';
 import { telaAjustes } from './telas/ajustes';
 import { telaComoJogar } from './telas/como-jogar';
 import { telaPausa, telaResultado } from './telas/demonstracoes';
 import { telaInicio } from './telas/inicio';
 import { telaJogadores } from './telas/jogadores';
 import { telaPartida } from './telas/partida';
+
+const aoVoltar = ligarVoltar();
+ligarSomDosBotoes();
+let largarVoltar: (() => void) | undefined;
 
 const ROTAS: Record<string, () => Tela> = {
   '#/': telaInicio,
@@ -27,7 +33,11 @@ function navegar(): void {
     d.remove();
   });
   atual?.destruir?.();
-  atual = (ROTAS[window.location.hash] ?? telaInicio)();
+  largarVoltar?.();
+  const criar = ROTAS[window.location.hash] ?? telaInicio;
+  // no início ninguém atende, e o app só vai para segundo plano
+  largarVoltar = criar === telaInicio ? undefined : aoVoltar(() => (window.location.hash = '#/'));
+  atual = criar();
   app.replaceChildren(atual.el);
   window.scrollTo(0, 0);
 }

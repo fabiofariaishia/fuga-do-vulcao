@@ -79,13 +79,13 @@ describe('aparência dos exploradores', () => {
   });
 
   it.each([
-    ['ausente', undefined],
-    ['não é objeto', 'pirata'],
-    ['peça inexistente', { ...pirata, chapeu: 'coroa' }],
-    ['peça faltando', { corpo: 'feminino' }],
-  ])('%s vira a padrão, sem recusar a partida', (_nome, aparencia) => {
+    ['ausente', undefined, APARENCIA_PADRAO],
+    ['não é objeto', 'pirata', APARENCIA_PADRAO],
+    ['com peça inexistente', { ...pirata, chapeu: 'coroa' }, { ...pirata, chapeu: APARENCIA_PADRAO.chapeu }],
+    ['com peças faltando', { corpo: 'feminino' }, { ...APARENCIA_PADRAO, corpo: 'feminino' }],
+  ])('%s: o que não serve vira o padrão, sem recusar a partida', (_nome, aparencia, esperada) => {
     const { config, recusada } = ler(aparencia);
     expect(recusada).toBe(false);
-    expect(config.participantes[0]!.aparencia).toEqual(APARENCIA_PADRAO);
+    expect(config.participantes[0]!.aparencia).toEqual(esperada);
   });
 });

@@ -108,6 +108,24 @@ svg {
   width: 100%;
   height: 34px;
 }
+.som-faixa {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.som-faixa output {
+  flex: 1;
+  min-width: 0;
+}
+#hud .som-seta {
+  flex: none;
+  width: var(--toque-min);
+  height: var(--toque-min);
+  padding: 12px;
+  border-radius: 50%;
+  background: var(--amarelo);
+}
 #jogadores {
   display: grid;
   grid-template-columns: 1fr 1fr;

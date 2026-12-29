@@ -1,6 +1,6 @@
 # Frente partida
 
-Condução da partida (`src/partida`), HUD, sons (`src/efeitos`) e continuar partida (`src/shared/retomada.ts`).
+Condução da partida (`src/partida`), HUD, sons (`src/efeitos`), continuar partida (`src/shared/retomada.ts`) e a ligação final com motor, robôs, cena, música e telas.
 
 ## Condução
 
@@ -10,21 +10,27 @@ Condução da partida (`src/partida`), HUD, sons (`src/efeitos`) e continuar par
 - Mira: puxar na tela ou usar a barra de força e os botões de girar. Soltar não lança; só o botão "Lançar!".
 - Todas as pessoas eliminadas: "Ver até o fim" ou "Sair".
 - Música tensa: lava subindo e alguma pessoa a até 6 casas (`lavaPerto`).
+- A faixa da bola de fogo só conta o resultado quando a bola cai, e o som da explosão segue o ritmo da cena.
 
-## O que a condução espera da cena
+## Botão voltar e Esc
 
-- `new Cena(canvas, estado)` seguindo `ContratoCena`.
-- `aviso.evento` é chamado para cada evento de `encenar`: é a hora do som e da faixa de explicação.
-- `sairDaMira` é chamado antes de encenar o lançamento.
-- O som da bola de fogo é um só: lançamento em 0 s, assobio e explosão perto de 0,8 s.
-- `redimensionar` é chamado no `resize` e sempre que o topo ou o painel da HUD mudam de altura.
+`src/plataforma/voltar.ts` (trazido do Ludo): o `<dialog>` aberto fecha primeiro. Nas telas internas volta ao início; no início, o app vai para segundo plano. Na partida (`src/partida/voltar.ts`): com o fim decidido vai ao menu; fecha a janela, o painel de som ou a faixa; na mira não cancela nada; senão, pergunta "Sair da partida?".
 
-## Para ver a HUD sem regras e sem 3D (só em desenvolvimento)
+## Som
 
-- `npm run dev` e abrir `jogo.html?demo=jogar` (ou `caminho`, `mirar`, `fim`). Motor e cena falsos em `src/partida/demo.ts`; não entram no app.
-- `node scripts/capturas-jogo.mjs [pasta]`: capturas em 1280x800, 800x1280, 412x915 e 915x412 (padrão `docs/piloto`).
-- `?pular=N` (ou `fim`) adianta a partida com o robô, com o motor de verdade.
+- No tabuleiro: um botão para efeitos, um para música e o painel com os dois volumes e a escolha da faixa (inclusive "Sem música").
+- Nos menus: som de toque em todos os botões (`src/ui/toque.ts`).
+- O áudio é liberado no primeiro toque. Depois de "Jogar de novo" a música segue do mesmo ponto.
+- Sons sintetizados em `src/efeitos/receitas.ts`; audição em `/src/efeitos/demo.html` e medição com `node tests/efeitos/medir-audio.mjs`.
 
-## Sons
+## Conferir no navegador
 
-Sintetizados com WebAudio (`src/efeitos/receitas.ts`); audição em `/src/efeitos/demo.html` e medição com `node tests/efeitos/medir-audio.mjs`.
+- `node scripts/jogar-completo.mjs rapido|aventura`: joga da tela inicial à vitória só com toques, veste um boneco, recarrega em cada fase e pede a revanche.
+- `node scripts/capturas-jogo.mjs [pasta]`: capturas da partida real em 1280x800, 800x1280, 412x915 e 915x412 (padrão `docs/partida`); depois `python scripts/compactar-capturas.py --pasta partida`.
+- `?pular=N` (ou `fim`), só em desenvolvimento, adianta a partida com o robô.
+
+## Capturas
+
+![jogar](partida/412x915-jogar.png)
+![mira](partida/412x915-mira.png)
+![explosão](partida/1280x800-explosao.png)
