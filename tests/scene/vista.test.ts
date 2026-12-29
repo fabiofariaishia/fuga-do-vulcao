@@ -57,7 +57,7 @@ describe('vista', () => {
     expect(interpolar({ zoom: 3, x: 100, y: 50 }, VISTA_PADRAO, 0.5)).toEqual({ zoom: 2, x: 50, y: 25 });
   });
 
-  it('aproxima de peões juntos até separá-los, no máximo 3x', () => {
+  it('aproxima de exploradores juntos até separá-los, no máximo 3x', () => {
     const pontos = [{ x: 100, y: 200 }, { x: 122, y: 200 }];
     const v = aproximar({ ...VISTA_PADRAO }, pontos, tela);
     expect(v.zoom).toBeGreaterThanOrEqual(2);

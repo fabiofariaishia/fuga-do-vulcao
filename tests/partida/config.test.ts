@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { lerConfig } from '../../src/partida/config';
-import { AJUDAS, REGRAS_PADRAO, urlDaPartida, type ConfigPartida } from '../../src/shared/config';
+import { AJUDAS, REGRAS_PADRAO, urlDaPartida, APARENCIA_PADRAO, type Aparencia, type ConfigPartida } from '../../src/shared/config';
 
 const busca = (config: unknown) => `?config=${encodeURIComponent(JSON.stringify(config))}`;
 
 const valida: ConfigPartida = {
   participantes: [
-    { cor: 'azul', nome: 'Ana + Bia & Lu', avatar: '🦊', tipo: 'humano' },
-    { cor: 'verde', nome: 'Robô', avatar: '🤖', tipo: 'maquina', nivel: 'dificil' },
+    { cor: 'azul', nome: 'Ana + Bia & Lu', avatar: '🦊', tipo: 'humano', aparencia: { ...APARENCIA_PADRAO } },
+    { cor: 'verde', nome: 'Robô', avatar: '🤖', tipo: 'maquina', nivel: 'dificil', aparencia: { ...APARENCIA_PADRAO } },
   ],
   regras: { modo: 'rapido', ...AJUDAS.desafio, miraAssistida: true },
   semente: 42,
@@ -37,7 +37,7 @@ describe('lerConfig', () => {
     ['cores repetidas', busca({ ...valida, participantes: [valida.participantes[0], valida.participantes[0]] })],
     ['cor inexistente', busca({ ...valida, participantes: [valida.participantes[0], { ...valida.participantes[1], cor: 'roxo' }] })],
     ['nenhum humano', busca({ ...valida, participantes: valida.participantes.map((p) => ({ ...p, tipo: 'maquina' })) })],
-    ['modo inexistente', busca({ ...valida, regras: { ...valida.regras, modo: 'classico' } })],
+    ['modo inexistente', busca({ ...valida, regras: { ...valida.regras, modo: 'relampago' } })],
     ['não é objeto', busca(3)],
     ['grande demais', `?config=${'a'.repeat(9000)}`],
   ])('recusa %s e usa o padrão', (_nome, entrada) => {
@@ -57,10 +57,35 @@ describe('lerConfig', () => {
         semente: 'abc',
       }),
     );
-    expect(config.participantes[0]).toEqual({ cor: 'vermelho', nome: 'Vermelho', avatar: '', tipo: 'humano' });
+    expect(config.participantes[0]).toEqual({ cor: 'vermelho', nome: 'Vermelho', avatar: '', tipo: 'humano', aparencia: APARENCIA_PADRAO });
     expect(config.participantes[1]!.nome).toHaveLength(14);
     expect(config.participantes[1]!.nivel).toBe('medio');
     expect(config.regras).toEqual(REGRAS_PADRAO.rapido);
     expect(config.semente).toBeUndefined();
+  });
+});
+
+describe('aparência dos exploradores', () => {
+  const pirata: Aparencia = { corpo: 'feminino', chapeu: 'pirata', blusa: 'florida', baixo: 'saiaPregas' };
+  const ler = (aparencia: unknown) =>
+    lerConfig(busca({ ...valida, participantes: [{ ...valida.participantes[0], aparencia }, valida.participantes[1]] }));
+
+  it('a válida passa e sobrevive à revanche', () => {
+    const { config, recusada } = ler(pirata);
+    expect(recusada).toBe(false);
+    expect(config.participantes[0]!.aparencia).toEqual(pirata);
+    const url = urlDaPartida({ ...config, semente: undefined });
+    expect(lerConfig(url.slice(url.indexOf('?'))).config.participantes[0]!.aparencia).toEqual(pirata);
+  });
+
+  it.each([
+    ['ausente', undefined],
+    ['não é objeto', 'pirata'],
+    ['peça inexistente', { ...pirata, chapeu: 'coroa' }],
+    ['peça faltando', { corpo: 'feminino' }],
+  ])('%s vira a padrão, sem recusar a partida', (_nome, aparencia) => {
+    const { config, recusada } = ler(aparencia);
+    expect(recusada).toBe(false);
+    expect(config.participantes[0]!.aparencia).toEqual(APARENCIA_PADRAO);
   });
 });

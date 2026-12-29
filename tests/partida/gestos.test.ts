@@ -81,7 +81,7 @@ describe('ToqueDuplo', () => {
     expect(d.registrar(200, 10, 1000, false)).toBe(false);
   });
 
-  it('toque que escolheu peão ou lançou o dado não conta', () => {
+  it('toque que escolheu alguém ou lançou o dado não conta', () => {
     const d = new ToqueDuplo();
     d.registrar(10, 10, 0, true);
     expect(d.registrar(10, 10, 100, false)).toBe(false);

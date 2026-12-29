@@ -57,6 +57,9 @@ export interface OpcoesDaPartida {
 const PAUSA_DO_ROBO = 700;
 const PAUSA_DA_MIRA = 1300;
 const PAUSA_DA_FAIXA = 2600;
+/** Na velocidade normal, o dado rola por 850 ms e a bola de fogo voa por 1000. */
+const DADO_NORMAL = 850;
+const VOO_NORMAL = 1000;
 /** Mudança de força que merece um novo som de elástico. */
 const DEGRAU_DO_SOM = 6;
 
@@ -139,7 +142,6 @@ export class Partida {
     const vencedor = this.participante(this.estado.vencedor!);
     tela.atualizar(this.estado);
     tela.mensagem(`${vencedor.nome} venceu!`);
-    efeitos.evento({ tipo: 'venceu', cor: vencedor.cor }, { humano: vencedor.tipo === 'humano' });
     await cena.comemorar(vencedor.cor);
     this.deps.aoVencer(vencedor, this.estado);
   }
@@ -339,13 +341,18 @@ export class Partida {
     const aviso = {
       passo: () => efeitos.passo(),
       evento: (e: Evento) => {
-        // a vitória soa uma vez só, junto da comemoração
-        if (e.tipo !== 'venceu') efeitos.evento(e, contexto);
         const faixa = explicar(e, (cor) => this.participante(cor).nome);
-        if (faixa) {
-          explicou = true;
-          tela.explicar(faixa);
+        if (faixa) explicou = true;
+        if (e.tipo === 'bolaDeFogo') {
+          // o ritmo da cena também vale para o voo; o resultado só é contado quando a bola cai
+          const voo = (VOO_NORMAL * cena.duracaoDoDado) / DADO_NORMAL;
+          efeitos.evento(e, { ...contexto, duracaoMs: voo });
+          void cena.esperar(voo).then(() => tela.explicar(faixa));
+          return;
         }
+        // na vitória, vibra se quem venceu é uma pessoa
+        efeitos.evento(e, e.tipo === 'venceu' ? { humano: this.participante(e.cor).tipo === 'humano' } : contexto);
+        if (faixa) tela.explicar(faixa);
       },
     };
     const encenar = async (lista: Evento[]) => {

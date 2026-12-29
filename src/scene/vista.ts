@@ -19,7 +19,7 @@ export interface Ponto {
 export const ZOOM_MAXIMO = 3;
 export const VISTA_PADRAO: Readonly<Vista> = { zoom: 1, x: 0, y: 0 };
 
-/** Tamanho na tela que separa dois peões o bastante para o dedo, em px CSS. */
+/** Tamanho na tela que separa dois exploradores o bastante para o dedo, em px CSS. */
 const SEPARACAO = 56;
 
 const entre = (v: number, minimo: number, maximo: number) => Math.min(maximo, Math.max(minimo, v));

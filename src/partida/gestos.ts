@@ -22,7 +22,7 @@ export class Gestos {
   private livreEm = 0;
   private pincaNova = false;
 
-  /** Pinça em andamento ou recém-terminada: nada deve escolher peão nem lançar o dado. */
+  /** Pinça em andamento ou recém-terminada: nada deve escolher o explorador nem lançar o dado. */
   bloqueado(agora: number): boolean {
     return this.pinca || agora < this.livreEm;
   }

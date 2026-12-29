@@ -8,7 +8,7 @@ export type Vibrar = (impacto: Impacto) => void | Promise<void>;
 export interface ContextoDoEvento {
   /** Vibra só quando for verdadeiro. */
   humano: boolean;
-  /** Duração da animação do dado, para o som de `rolou` acompanhar os quiques. */
+  /** Duração da animação: do dado, em `rolou`; do voo, em `bolaDeFogo`. */
   duracaoMs?: number;
 }
 

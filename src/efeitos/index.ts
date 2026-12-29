@@ -19,6 +19,9 @@ const vibrarNoNavegador: Vibrar = (impacto) => {
 // no toque, o navegador só libera o áudio no `pointerup`; no mouse, já no `pointerdown`
 const GESTOS = ['pointerdown', 'pointerup', 'keydown'];
 
+/** Voo da bola na cena, na velocidade normal. */
+const VOO_DA_BOLA = 1000;
+
 const atrasar = (camadas: Camada[], segundos: number) => camadas.map((c) => ({ ...c, inicio: c.inicio + segundos }));
 
 function somDoEvento(evento: Evento): NomeDoSom | null {
@@ -61,10 +64,14 @@ function somDoEvento(evento: Evento): NomeDoSom | null {
   }
 }
 
+/** `voo` em segundos: a explosão vem quando a bola chega, e o assobio dura até lá. */
+function bolaDeFogo(voo: number): Camada[] {
+  const assobio = receita('assobio').map((c) => ({ ...c, inicio: 0.1, duracao: voo - 0.1 }));
+  return [...receita('lancamento'), ...assobio, ...atrasar(receita('explosao'), voo)];
+}
+
 function camadasDoEvento(evento: Evento, duracaoMs?: number): Camada[] | null {
-  if (evento.tipo === 'bolaDeFogo') {
-    return [...receita('lancamento'), ...atrasar(receita('assobio'), 0.1), ...atrasar(receita('explosao'), 0.8)];
-  }
+  if (evento.tipo === 'bolaDeFogo') return bolaDeFogo((duracaoMs ?? VOO_DA_BOLA) / 1000);
   const som = somDoEvento(evento);
   return som && receita(som, som === 'dado' ? duracaoMs : undefined);
 }

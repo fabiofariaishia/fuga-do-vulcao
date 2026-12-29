@@ -233,3 +233,26 @@ describe('Partida: todas as pessoas eliminadas', () => {
     expect(p.acoes).toHaveLength(2);
   });
 });
+
+describe('Partida: ligação com a cena', () => {
+  it('a vitória soa uma vez, pelo aviso da cena, e vibra conforme quem venceu', async () => {
+    const venceu = { estado: { fase: 'fim' as const, vencedor: 'vermelho' as const }, eventos: [{ tipo: 'venceu' as const, cor: 'vermelho' as const }] };
+    const p = montar({ inicial: estadoBase({ vez: 1 }), passos: [venceu] });
+    await p.fim;
+    expect(p.sons.filter((s) => s === 'venceu')).toHaveLength(1);
+    // o robô jogou, mas quem venceu é a pessoa
+    expect(p.contextos.get('venceu')).toEqual({ humano: true });
+  });
+
+  it('a bola de fogo soa com a duração do voo e a faixa só conta o resultado depois', async () => {
+    const bola = { tipo: 'bolaDeFogo' as const, cor: 'vermelho' as const, angulo: 0, forca: 0, impacto: { x: 0, z: 0 }, atingidos: [] };
+    const p = montar({ inicial: estadoBase({ fase: 'mirar' }), passos: [{ ...FIM, eventos: [bola] }] });
+    await p.assentar();
+    p.partida.lancarBola();
+    await p.fim;
+    expect(p.contextos.get('bolaDeFogo')!.duracaoMs).toBe(1000);
+    const faixa = p.log.indexOf('faixa Bola de fogo de Marina');
+    expect(faixa).toBeGreaterThan(p.log.indexOf('espera 1000'));
+    expect(p.log.indexOf('espera 1000')).toBeGreaterThan(-1);
+  });
+});

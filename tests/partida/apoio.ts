@@ -44,6 +44,7 @@ export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, o
   const pedidos: (Pedido | null)[] = [];
   const faixas: (string | null)[] = [];
   const sons: string[] = [];
+  const contextos = new Map<string, { humano: boolean; duracaoMs?: number }>();
   let vencedor = '';
   let destaques = { casas: [] as number[], jogadores: [] as string[] };
   const fila = [...passos];
@@ -66,7 +67,7 @@ export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, o
       eventos.forEach((e) => aviso.evento(e));
     },
     comemorar: async () => void log.push('comemora'),
-    esperar: async () => {},
+    esperar: async (ms: number) => void log.push(`espera ${ms}`),
     vistaPadrao: async () => void log.push('vista padrão'),
   };
   const tela = {
@@ -74,12 +75,12 @@ export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, o
     mensagem: (t: string) => void log.push(`msg ${t}`),
     dados: () => {},
     pedir: (p: Pedido | null) => void pedidos.push(p),
-    explicar: (f: { titulo: string } | null) => void faixas.push(f?.titulo ?? null),
+    explicar: (f: { titulo: string } | null) => void (faixas.push(f?.titulo ?? null), f && log.push(`faixa ${f.titulo}`)),
     dispensada: () => new Promise<void>(() => {}),
   };
   const efeitos = {
     definir: () => {},
-    evento: (e: Evento) => void sons.push(e.tipo),
+    evento: (e: Evento, c: { humano: boolean; duracaoMs?: number }) => void (sons.push(e.tipo), contextos.set(e.tipo, c)),
     passo: () => void sons.push('passo'),
     toque: () => void sons.push('toque'),
     suaVez: () => void sons.push('suaVez'),
@@ -111,7 +112,7 @@ export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, o
   const partida = new Partida(inicial, quem, deps, opcoes);
   const fim = partida.jogar();
   return {
-    partida, fim, log, acoes, salvos, pedidos, faixas, sons,
+    partida, fim, log, acoes, salvos, pedidos, faixas, sons, contextos,
     vencedor: () => vencedor,
     destaques: () => destaques,
     pedido: () => pedidos.at(-1),

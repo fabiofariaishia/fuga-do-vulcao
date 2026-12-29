@@ -4,9 +4,12 @@ import { escolherAcao } from '../bot/bot';
 import { criarEfeitos } from '../efeitos';
 import { acoesLegais, aplicar } from '../engine/motor';
 import { guardarPosicao, retirarPosicao } from '../musica/continuacao';
-import { criarMusica, type Musica } from '../musica/tocador';
+import { criarMusica } from '../musica/tocador';
+import type { EstadoJogo } from '../engine/tipos';
+import { aoVoltar } from '../plataforma/voltar';
+import { Cena } from '../scene/cena';
 import type { ContratoCena } from '../scene/contrato';
-import { urlDaPartida, URL_RETOMAR } from '../shared/config';
+import { APARENCIA_PADRAO, urlDaPartida, URL_RETOMAR, type Aparencia, type Cor } from '../shared/config';
 import { apagarPartida, salvarPartida } from '../shared/retomada';
 import { ajustesSalvos, guardarAjustes } from '../ui/contexto';
 import { desenho } from '../ui/dom';
@@ -17,30 +20,22 @@ import { efeitosDepoisDoToque } from './gesto-antes';
 import { Gestos, ToqueDuplo } from './gestos';
 import { Hud } from './hud';
 import { ICONES_DO_SOM } from './icones';
-import { Partida, type Motor } from './partida';
+import { Partida } from './partida';
 import { posicoes } from './placar';
 import { montarControlesDeSom } from './som-controles';
+import { oQueVoltarFaz, type JanelaAberta } from './voltar';
 
 async function iniciar(): Promise<void> {
-  const parametros = new URLSearchParams(location.search);
-  // só em desenvolvimento: `?demo=` troca motor e cena por falsos, para ver a HUD sozinha
-  const demo = import.meta.env.DEV && parametros.has('demo') ? await import('./demo') : null;
-  const abertura = demo
-    ? demo.abrir(parametros.get('demo')!)
-    : abrirPartida(location.search, () => crypto.getRandomValues(new Uint32Array(1))[0]!);
+  const abertura = abrirPartida(location.search, () => crypto.getRandomValues(new Uint32Array(1))[0]!);
   if (!abertura) return location.replace('index.html');
   const { config, recusada, retomada } = abertura;
   const { participantes } = config;
   let { estado } = abertura;
-  const motor: Motor = demo ? demo.motor : { aplicar, acoesLegais };
-  const robo = demo ? demo.robo : escolherAcao;
-
-  if (import.meta.env.DEV && !demo) {
-    const ate = parametros.get('pular');
+  if (import.meta.env.DEV) {
+    const ate = new URLSearchParams(location.search).get('pular');
     if (ate && !retomada) estado = (await import('./pular')).pular(estado, participantes, ate);
   }
   const salvar = (e: typeof estado) => {
-    if (demo) return false;
     if (e.fase !== 'fim') return salvarPartida(config, e);
     apagarPartida();
     return false;
@@ -57,9 +52,14 @@ async function iniciar(): Promise<void> {
   hud.pedir(null);
   if (recusada) hud.aviso('Configuração inválida: começou uma partida padrão.');
 
-  const cena: ContratoCena = demo
-    ? new demo.CenaFalsa(canvas, estado)
-    : new (await import('../scene/cena')).Cena(canvas, estado);
+  const aparencias = Object.fromEntries(participantes.map((p) => [p.cor, p.aparencia ?? APARENCIA_PADRAO]));
+  // a cena passa a usar as aparências quando a frente cena entregar os bonecos
+  const CenaComAparencias = Cena as new (
+    canvas: HTMLCanvasElement,
+    estado: EstadoJogo,
+    aparencias?: Partial<Record<Cor, Aparencia>>,
+  ) => ContratoCena;
+  const cena = new CenaComAparencias(canvas, estado, aparencias);
   const efeitos = criarEfeitos(efeitosDepoisDoToque(navigator, () => new AudioContext()));
   const musica = criarMusica({
     alvoDeDesbloqueio: window,
@@ -107,18 +107,25 @@ async function iniciar(): Promise<void> {
     },
     () => efeitos.toque(),
   );
-  botaoSair.addEventListener(
-    'click',
-    comToque(() => {
-      pausa.pausar('janela');
-      hud.abrirJanela({
-        titulo: 'Pausa',
-        texto: 'A partida fica salva para você continuar depois.',
-        principal: ['Continuar jogando', comToque(() => (hud.fecharJanela(), pausa.continuar('janela')))],
-        outro: ['Sair', sairParaMenu],
-      });
-    }),
-  );
+  let janela: JanelaAberta = null;
+  /** O que "continuar" faz na janela aberta agora. */
+  let continuar = () => {};
+  const perguntarSeSai = comToque(() => {
+    janela = 'sair';
+    pausa.pausar('janela');
+    continuar = comToque(() => {
+      janela = null;
+      hud.fecharJanela();
+      pausa.continuar('janela');
+    });
+    hud.abrirJanela({
+      titulo: 'Sair da partida?',
+      texto: 'Ela fica salva para você continuar depois.',
+      principal: ['Continuar jogando', continuar],
+      outro: ['Sair', sairParaMenu],
+    });
+  });
+  botaoSair.addEventListener('click', perguntarSeSai);
 
   const ajustar = () => {
     const largura = window.innerWidth;
@@ -137,25 +144,31 @@ async function iniciar(): Promise<void> {
     estado,
     emOrdem,
     {
-      motor,
-      robo,
+      motor: { aplicar, acoesLegais },
+      robo: escolherAcao,
       cena,
       tela: hud,
       efeitos,
       aoMudar: salvar,
-      // `tensao` chega com o tocador da frente música; sem ela, nada muda
-      musica: { tensao: (ligada) => (musica as Musica & { tensao?(l: boolean): void }).tensao?.(ligada) },
+      musica,
       aoSemPessoas: () =>
-        new Promise<boolean>((responder) =>
+        new Promise<boolean>((responder) => {
+          janela = 'semPessoas';
+          continuar = comToque(() => {
+            janela = null;
+            hud.fecharJanela();
+            responder(true);
+          });
           hud.abrirJanela({
             titulo: 'A lava alcançou vocês!',
             texto: 'Os robôs continuam na corrida.',
-            principal: ['Ver até o fim', comToque(() => (hud.fecharJanela(), responder(true)))],
+            principal: ['Ver até o fim', continuar],
             outro: ['Sair', () => (responder(false), sairParaMenu())],
-          }),
-        ),
+          });
+        }),
       aoVencer: (vencedor, fim) => {
         musica.abaixar(true);
+        janela = 'fim';
         const lugares = posicoes(fim);
         hud.abrirJanela({
           titulo: `🏆 ${vencedor.nome} venceu!`,
@@ -172,6 +185,16 @@ async function iniciar(): Promise<void> {
     { anunciar: !retomada && estado.lancamentos === 0 },
   );
   hud.ligar(partida);
+
+  aoVoltar(() => {
+    const painel = document.getElementById('som-painel')!;
+    const acao = oQueVoltarFaz({ janela, painelDeSom: !painel.hidden, mirando: partida.mirando });
+    if (acao === 'continuar') continuar();
+    else if (acao === 'menu') sairParaMenu();
+    else if (acao === 'fecharSom') document.getElementById('som-mais')!.click();
+    else if (acao === 'perguntar') perguntarSeSai();
+    return true;
+  });
 
   // um dedo toca, gira a vista ou puxa a mira; dois aproximam e deslocam
   const gestos = new Gestos();

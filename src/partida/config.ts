@@ -1,5 +1,8 @@
 /** Leitura e validação do `?config=`: a URL é entrada não confiável. */
-import { AJUDAS, CORES, REGRAS_PADRAO, type ConfigPartida, type Ajudas, type Cor, type Nivel, type Participante, type Regras } from '../shared/config';
+import {
+  AJUDAS, APARENCIA_PADRAO, BLUSAS, CHAPEUS, CORES, CORPOS, PARTES_DE_BAIXO, REGRAS_PADRAO,
+  type Ajudas, type Aparencia, type ConfigPartida, type Cor, type Nivel, type Participante, type Regras,
+} from '../shared/config';
 
 export interface ConfigLida {
   config: ConfigPartida;
@@ -34,6 +37,17 @@ const ehObjeto = (v: unknown): v is Objeto => typeof v === 'object' && v !== nul
 const aparar = (v: unknown, maximo: number) =>
   typeof v === 'string' ? Array.from(v.trim()).slice(0, maximo).join('') : '';
 
+const PECAS = { corpo: CORPOS, chapeu: CHAPEUS, blusa: BLUSAS, baixo: PARTES_DE_BAIXO } as const;
+
+/** Roupa inválida ou incompleta não derruba a partida: vira a padrão. */
+function lerAparencia(v: unknown): Aparencia {
+  const pecas = Object.entries(PECAS);
+  if (!ehObjeto(v) || !pecas.every(([peca, opcoes]) => (opcoes as readonly unknown[]).includes(v[peca]))) {
+    return { ...APARENCIA_PADRAO };
+  }
+  return Object.fromEntries(pecas.map(([peca]) => [peca, v[peca]])) as unknown as Aparencia;
+}
+
 function lerParticipante(v: unknown): Participante | null {
   if (!ehObjeto(v)) return null;
   const cor = CORES.find((c) => c === v.cor);
@@ -46,6 +60,7 @@ function lerParticipante(v: unknown): Participante | null {
     tipo,
   };
   if (tipo === 'maquina') participante.nivel = NIVEIS.find((n) => n === v.nivel) ?? 'medio';
+  participante.aparencia = lerAparencia(v.aparencia);
   return participante;
 }
 

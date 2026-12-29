@@ -147,6 +147,16 @@ describe('o que cada evento toca', () => {
     expect(Math.max(...inicios)).toBeGreaterThan(0.7);
   });
 
+  it.each([750, 1000, 1500])('a explosão vem no fim do voo de %i ms, com o assobio durante ele', (ms) => {
+    const { efeitos, contexto } = montar();
+    efeitos.evento(bola([]), { humano: true, duracaoMs: ms });
+    const explosao = contexto.fontes.slice(-receita('explosao').length).map((f) => f.inicio!);
+    expect(Math.min(...explosao)).toBeCloseTo(ms / 1000, 1);
+    const assobio = contexto.fontes[receita('lancamento').length]!;
+    expect(assobio.fim!).toBeGreaterThan(ms / 1000 - 0.15);
+    expect(assobio.fim!).toBeLessThan(ms / 1000 + 0.05);
+  });
+
   it('a mira esticando soa com a força', () => {
     const { efeitos, contexto } = montar();
     efeitos.mira(80);

@@ -1,17 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { escolherAcao } from '../../src/bot/bot';
+import { aplicar, novoJogo } from '../../src/engine/motor';
 import type { EstadoJogo } from '../../src/engine/tipos';
 import { abrirPartida } from '../../src/partida/abertura';
-import { REGRAS_PADRAO, urlDaPartida, type ConfigPartida } from '../../src/shared/config';
+import { APARENCIA_PADRAO, REGRAS_PADRAO, urlDaPartida, type ConfigPartida } from '../../src/shared/config';
 import { apagarPartida, CHAVE_PARTIDA, lerPartida, salvarPartida, type DepositoPartida } from '../../src/shared/retomada';
-import { estadoBase } from '../partida/apoio';
-
-// o motor é de outra frente: aqui só importa o que a partida salva e devolve
-vi.mock('../../src/engine/motor', () => ({
-  novoJogo: (regras: unknown, cores: unknown[], semente: number) => ({ regras, cores, semente }),
-}));
-vi.mock('../../src/engine/validar', () => ({
-  validarEstado: (_c: unknown, v: unknown) => (v && (v as { fase?: string }).fase !== 'fim' ? v : null),
-}));
 
 function deposito(inicial?: string) {
   const dados = new Map<string, string>(inicial === undefined ? [] : [[CHAVE_PARTIDA, inicial]]);
@@ -25,33 +18,50 @@ function deposito(inicial?: string) {
 
 const config: ConfigPartida = {
   participantes: [
-    { cor: 'vermelho', nome: 'Marina', avatar: '🦊', tipo: 'humano' },
-    { cor: 'amarelo', nome: 'Robô Amarelo', avatar: '🤖', tipo: 'maquina', nivel: 'dificil' },
+    { cor: 'vermelho', nome: 'Marina', avatar: '🦊', tipo: 'humano', aparencia: { corpo: 'feminino', chapeu: 'pirata', blusa: 'colete', baixo: 'saia' } },
+    { cor: 'amarelo', nome: 'Robô Amarelo', avatar: '🤖', tipo: 'maquina', nivel: 'dificil', aparencia: { ...APARENCIA_PADRAO } },
   ],
   regras: { ...REGRAS_PADRAO.rapido },
   semente: 7,
 };
+
+const nova = () => novoJogo(config.regras, ['vermelho', 'amarelo'], 7);
+
+/** Primeiro estado, em partidas de robôs com o motor de verdade, que satisfaz a condição. */
+function ate(condicao: (e: EstadoJogo) => boolean): EstadoJogo {
+  for (let semente = 1; semente < 200; semente++) {
+    let e = novoJogo(config.regras, ['vermelho', 'amarelo'], semente);
+    for (let i = 0; i < 600 && e.fase !== 'fim'; i++) {
+      if (condicao(e)) return e;
+      e = aplicar(e, escolherAcao(e, 'medio')).estado;
+    }
+  }
+  throw new Error('nenhuma partida chegou ao estado pedido');
+}
 
 const gravado = (estado: unknown, extra: object = {}) =>
   JSON.stringify({ versao: 1, salvaEm: 1, config, estado, ...extra });
 
 describe('salvar e ler', () => {
   it.each([
-    ['jogar, com a carta já usada', { fase: 'jogar', usouCarta: true, valorEscolhido: 5 }],
-    ['caminho das botas (depois ainda lança)', { fase: 'caminho', passosRestantes: 2, depoisDoCaminho: 'jogar', usouCarta: true }],
-    ['caminho do dado (depois passa a vez)', { fase: 'caminho', passosRestantes: 4, depoisDoCaminho: 'passar', dados: [5] }],
-    ['mirar da carta', { fase: 'mirar', depoisDaMira: 'jogar', usouCarta: true }],
-    ['mirar da casa do vulcão', { fase: 'mirar', depoisDaMira: 'passar', dados: [3] }],
-  ] as [string, Partial<EstadoJogo>][])('volta no mesmo ponto: %s', (_nome, mudancas) => {
-    const estado = estadoBase({ rodada: 4, lava: 0.2, ...mudancas });
+    ['jogar', (e: EstadoJogo) => e.fase === 'jogar' && e.lancamentos > 6],
+    ['jogar, com a carta já usada', (e: EstadoJogo) => e.fase === 'jogar' && e.usouCarta],
+    ['caminho do dado', (e: EstadoJogo) => e.fase === 'caminho' && e.depoisDoCaminho === 'passar'],
+    ['mirar da casa do vulcão', (e: EstadoJogo) => e.fase === 'mirar' && e.depoisDaMira === 'passar'],
+    ['mirar da carta', (e: EstadoJogo) => e.fase === 'mirar' && e.depoisDaMira === 'jogar'],
+  ])('volta no mesmo ponto e segue igual: %s', (_nome, condicao) => {
+    const estado = ate(condicao);
     const { d } = deposito();
     expect(salvarPartida(config, estado, d)).toBe(true);
-    expect(abrirPartida('?retomar=1', () => 99, d)).toEqual({ config, estado, recusada: false, retomada: true });
+    const aberta = abrirPartida('?retomar=1', () => 99, d)!;
+    expect(aberta).toEqual({ config, estado, recusada: false, retomada: true });
+    const acao = escolherAcao(estado, 'medio');
+    expect(aplicar(aberta.estado, acao)).toEqual(aplicar(estado, acao));
   });
 
   it('apagar remove a partida', () => {
     const { d, dados } = deposito();
-    salvarPartida(config, estadoBase(), d);
+    salvarPartida(config, nova(), d);
     expect(dados.size).toBe(1);
     apagarPartida(d);
     expect(dados.size).toBe(0);
@@ -59,11 +69,11 @@ describe('salvar e ler', () => {
 
   it('se a gravação falhar, o save velho sai para não repetir jogadas', () => {
     const { d, dados } = deposito();
-    salvarPartida(config, estadoBase(), d);
+    salvarPartida(config, nova(), d);
     d.setItem = () => {
       throw new Error('cheio');
     };
-    expect(salvarPartida(config, estadoBase(), d)).toBe(false);
+    expect(salvarPartida(config, nova(), d)).toBe(false);
     expect(dados.size).toBe(0);
   });
 
@@ -73,16 +83,16 @@ describe('salvar e ler', () => {
     };
     const d: DepositoPartida = { getItem: bloqueado, setItem: bloqueado, removeItem: bloqueado };
     expect(lerPartida(d)).toBeNull();
-    expect(salvarPartida(config, estadoBase(), d)).toBe(false);
+    expect(salvarPartida(config, nova(), d)).toBe(false);
     expect(() => apagarPartida(d)).not.toThrow();
   });
 
   it.each([
     ['não é JSON', '{'],
     ['nulo', 'null'],
-    ['outra versão', gravado(estadoBase(), { versao: 2 })],
-    ['config inválida', gravado(estadoBase(), { config: { participantes: [] } })],
-    ['estado recusado pelo motor', gravado(estadoBase({ fase: 'fim' }))],
+    ['outra versão', gravado(nova(), { versao: 2 })],
+    ['config inválida', gravado(nova(), { config: { participantes: [] } })],
+    ['estado recusado pelo motor', gravado({ ...nova(), vez: 9 })],
   ])('descarta o save: %s', (_nome, texto) => {
     const { d, dados } = deposito(texto);
     expect(lerPartida(d)).toBeNull();
@@ -91,14 +101,14 @@ describe('salvar e ler', () => {
 });
 
 describe('abrirPartida', () => {
-  it('pela config, cria o jogo com as regras, as cores e a semente pedidas', () => {
+  it('pela config, cria o jogo com as regras e a semente pedidas', () => {
     const a = abrirPartida(urlDaPartida(config).replace('jogo.html', ''), () => 99, deposito().d)!;
-    expect(a).toMatchObject({ config, recusada: false, retomada: false });
-    expect(a.estado).toEqual({ regras: config.regras, cores: ['vermelho', 'amarelo'], semente: 7 });
+    expect(a).toEqual({ config, estado: nova(), recusada: false, retomada: false });
   });
 
   it('sem semente na config, sorteia uma', () => {
-    expect(abrirPartida('', () => 99, deposito().d)!.estado.semente).toBe(99);
+    const a = abrirPartida('', () => 99, deposito().d)!;
+    expect(a.estado).toEqual(novoJogo(a.config.regras, a.config.participantes.map((p) => p.cor), 99));
   });
 
   it('continuar sem partida válida devolve nulo', () => {
