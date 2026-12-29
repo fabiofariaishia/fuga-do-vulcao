@@ -18,3 +18,4 @@
 - 18h48: primeiro vigia terminou com todas as frentes progredindo; segundo vigia armado.
 - O usuário se ausentou e autorizou o orquestrador a decidir as dúvidas dos agentes e aprovar o trabalho desta entrega sem consultá-lo. Decisões tomadas nesse período ficam aqui e em `docs/decisoes.md`, para ele revisar na volta.
 - Editor de bonecos juntado (69 testes de telas). A prévia 3D ainda usa desenho provisório; o definitivo vem da frente cena.
+- Conferência independente das regras juntada. Rodada funda (SEMENTES=20): 210 testes, nenhuma divergência. Restam 2 falhas em tests/bot (força do difícil e tempo do teste), com a frente regras. O Ludo atualizou voltar e som; a frente partida está trazendo o que serve.
