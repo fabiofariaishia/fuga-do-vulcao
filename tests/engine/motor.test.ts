@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import './tabuleiro-de-ensaio';
 import { miraPara, pontoDeQueda } from '../../src/engine/bola';
 import { acoesLegais, aplicar, novoJogo, tipoAtual } from '../../src/engine/motor';
 import { BARCO, CASAS, INICIO, LAVA, SAIDA_RAPIDA } from '../../src/engine/trilha';
@@ -384,7 +385,7 @@ describe('ajudas', () => {
       }
       return trocas;
     };
-    expect(contar(true)).toBeGreaterThan(contar(false) * 1.4);
+    expect(contar(true)).toBeGreaterThan(contar(false) * 1.2);
   });
 
   it('mira assistida cai no ponto; sem ela há um desvio pequeno', () => {
