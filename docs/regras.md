@@ -6,7 +6,7 @@ Fonte: `src/engine/**`. As telas podem usar estes textos.
 
 - De 2 a 4 exploradores. Cada um tem um boneco, que sai do Templo (casa 0) e corre até o Barco (casa 59). Quem chega primeiro vence.
 - Quem começa é sorteado. A ordem da mesa continua a mesma a partir dele.
-- **Aventura:** todos saem do Templo, sem cartas. **Rápido:** todos saem da casa 31, com uma carta, e o vulcão acorda mais cedo.
+- **Aventura:** todos saem do Templo, sem cartas. **Rápido:** todos saem da casa 27, com uma carta, e o vulcão acorda mais cedo.
 - A partida sempre tem vencedor.
 
 ## Na sua vez
@@ -28,7 +28,7 @@ Ser empurrado para uma casa (buraco, bola de fogo, troca, vento e outros) não f
 | Casa | O que faz |
 |---|---|
 | Catapulta | Voa 5 casas para a frente. |
-| Cipó | Balança até um atalho adiante (da 25 para a 33). |
+| Cipó | Balança até um atalho adiante (da 25 para a 30). |
 | Dado dourado | Na próxima vez, lança dois dados. |
 | Escudo | Protege do próximo ataque ou castigo. |
 | Baú | Ganha uma carta. |
@@ -42,6 +42,10 @@ Ser empurrado para uma casa (buraco, bola de fogo, troca, vento e outros) não f
 | Surpresa | Acontece um evento com todo mundo. |
 
 **Voltar casas** é sempre pela trilha principal; quem está num atalho volta por ele até a bifurcação.
+
+## A trilha
+
+Um terço das casas é comum, há só 7 buracos (nunca dois a menos de 4 casas), nenhum tipo aparece em casas seguidas, as primeiras casas não castigam e cada atalho tem pelo menos dois perigos. A lista está em `src/engine/trilha.ts` e é conferida em `tests/engine/trilha.test.ts`.
 
 ## Cartas
 
@@ -89,7 +93,7 @@ Na ordem, só a primeira que valer é usada:
 
 ## A lava
 
-- Sobe no começo de cada rodada a partir da rodada 13 (Aventura, 2,3 casas por vez) ou 3 (Rápido, 3,6 casas por vez). Para na casa 57.
+- Sobe no começo de cada rodada a partir da rodada 12 (Aventura, 4 casas por vez) ou 3 (Rápido, 3,6 casas por vez). Para na casa 57.
 - É conferida depois de todo movimento: quem terminar em casa coberta é tratado na hora.
 - **Com "ninguém sai":** perde uma carta e corre para a primeira casa descoberta (no atalho, pelo atalho).
 - **Sem ela:** sai do jogo. Se sobrar um, ele vence. Se a lava levar todos os que restam de uma vez, vence o mais avançado (no empate, o primeiro na ordem de jogada).
@@ -119,26 +123,27 @@ Feitas com `npx vite-node tests/medicao/balanco.ts ritmo|estilos|duelos|atalhos`
 
 | Partida (ajudas Família) | Mediana | 90% terminam até | Vitórias por ordem de início |
 |---|---|---|---|
-| Aventura, 4 | 10,4 min | 13,8 min | 24 / 25 / 25 / 26 % |
-| Aventura, 3 | 7,9 min | 10,6 min | 33 / 35 / 33 % |
-| Aventura, 2 | 5,4 min | 7,3 min | 49 / 51 % |
-| Rápido, 4 | 5,1 min | 7,6 min | 26 / 25 / 24 / 25 % |
-| Rápido, 3 | 3,9 min | 5,7 min | 36 / 32 / 32 % |
-| Rápido, 2 | 2,7 min | 4,0 min | 53 / 47 % |
+| Aventura, 4 | 8,6 min | 11,0 min | 26 / 25 / 24 / 25 % |
+| Aventura, 3 | 6,4 min | 8,3 min | 34 / 33 / 34 % |
+| Aventura, 2 | 4,3 min | 5,6 min | 52 / 48 % |
+| Rápido, 4 | 4,8 min | 7,0 min | 25 / 25 / 24 / 26 % |
+| Rápido, 3 | 3,6 min | 5,1 min | 35 / 32 / 33 % |
+| Rápido, 2 | 2,5 min | 3,6 min | 52 / 48 % |
 
 | Com 4 médios | Mediana | Alguém eliminado | A lava decide |
 |---|---|---|---|
-| Aventura, Crianças | 9,9 min | 0 % | 0 % |
-| Aventura, Desafio | 11,6 min | 39 % | 8 % |
-| Rápido, Crianças | 5,0 min | 0 % | 0 % |
-| Rápido, Desafio | 5,6 min | 58 % | 23 % |
+| Aventura, Crianças | 8,2 min | 0 % | 0 % |
+| Aventura, Desafio | 9,1 min | 47 % | 17 % |
+| Rápido, Crianças | 4,5 min | 0 % | 0 % |
+| Rápido, Desafio | 5,4 min | 40 % | 14 % |
 
-- Por partida de 4 na Aventura: 14 trocas de líder, 17 bolas de fogo, 22 rodadas. No Rápido: 9 trocas, 11 bolas, 11 rodadas.
+- Por partida de 4 na Aventura: 15 trocas de líder, 19 bolas de fogo, 18 rodadas. No Rápido: 10 trocas, 11 bolas, 11 rodadas.
+
 | Duelo (2 jogadores, Aventura, 4000 partidas) | Vitórias do primeiro |
 |---|---|
-| Médio x Fácil | 60,3 % |
-| Difícil x Médio | 65,2 % |
-| Difícil x Fácil | 75,0 % |
+| Médio x Fácil | 60,1 % |
+| Difícil x Médio | 62,3 % |
+| Difícil x Fácil | 71,6 % |
 
-- O dado pesa muito: o que separa os níveis é sobretudo quando usar as cartas. Mirar e escolher o caminho rendem pouco (cerca de 50 % isolados).
-- Atalhos: chegam antes do caminho principal em 60 % dos casos (casa 14) e 49 % (casa 36), com empate valendo meio.
+- O dado pesa muito: o que separa os níveis é sobretudo o uso das cartas e, na trilha, os perigos que o dado escolhido permite evitar.
+- Atalhos: chegam antes do caminho principal em 54 % dos casos (casa 14) e 57 % (casa 36), com empate valendo meio. No Rápido, que sai depois da casa 14, só o segundo atalho conta.

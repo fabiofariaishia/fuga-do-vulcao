@@ -14,23 +14,22 @@ export const ALCANCE_MINIMO = 3.6;
 export const ALCANCE_MAXIMO = 11;
 export const RAIO_DO_IMPACTO = 1.5;
 
+/** Um terço de casas comuns, no máximo 7 buracos (nunca perto um do outro) e nenhum tipo em sequência. */
 const TIPOS: Readonly<Record<number, TipoCasa>> = {
-  0: 'inicio', 3: 'bau', 5: 'catapulta', 6: 'buraco', 7: 'vulcao', 8: 'buraco', 9: 'buraco', 10: 'bau', 11: 'dadoDourado',
-  12: 'vulcao', 13: 'evento', 15: 'buraco', 16: 'macaco', 17: 'bau', 18: 'buraco', 19: 'escudo',
-  20: 'areiaMovedica', 21: 'areiaMovedica', 23: 'vulcao', 24: 'buraco', 25: 'cipo', 26: 'areiaMovedica',
-  27: 'desmorona', 28: 'bau', 29: 'buraco', 30: 'buraco', 31: 'vulcao', 32: 'jogaDeNovo', 33: 'buraco',
-  34: 'buraco', 35: 'vulcao', 36: 'buraco', 37: 'areiaMovedica', 38: 'bau', 39: 'buraco', 40: 'buraco', 41: 'vulcao',
-  42: 'evento', 43: 'desmorona', 44: 'buraco', 45: 'bau', 46: 'macaco', 47: 'escudo', 48: 'buraco',
-  49: 'vulcao', 50: 'redemoinho', 51: 'areiaMovedica', 52: 'bau', 53: 'vulcao', 54: 'buraco',
-  55: 'areiaMovedica', 56: 'buraco', 57: 'vulcao', 59: 'barco',
+  0: 'inicio', 1: 'bau', 2: 'dadoDourado', 3: 'vulcao', 5: 'escudo', 6: 'bau', 7: 'vulcao', 9: 'buraco',
+  10: 'desmorona', 11: 'evento', 13: 'jogaDeNovo', 15: 'macaco', 17: 'vulcao', 18: 'buraco', 19: 'catapulta',
+  21: 'areiaMovedica', 23: 'catapulta', 24: 'vulcao', 25: 'cipo', 26: 'jogaDeNovo', 28: 'vulcao', 29: 'bau',
+  31: 'vulcao', 32: 'desmorona', 33: 'evento', 34: 'buraco', 36: 'vulcao', 37: 'desmorona', 38: 'evento',
+  40: 'buraco', 42: 'bau', 44: 'vulcao', 46: 'redemoinho', 48: 'buraco', 50: 'macaco', 51: 'escudo', 52: 'buraco',
+  54: 'evento', 56: 'buraco', 57: 'areiaMovedica', 59: 'barco',
 };
 /** Atalhos: mais curtos e mais perigosos. */
 const ATALHOS: readonly { de: number; ate: number; raio: number; tipos: TipoCasa[] }[] = [
-  { de: 14, ate: 22, raio: 3.9, tipos: ['desmorona', 'vulcao', 'desmorona'] },
-  { de: 36, ate: 44, raio: 6.9, tipos: ['macaco', 'areiaMovedica', 'bau'] },
+  { de: 14, ate: 22, raio: 3.9, tipos: ['areiaMovedica', 'comum', 'redemoinho'] },
+  { de: 36, ate: 44, raio: 6.9, tipos: ['dadoDourado', 'areiaMovedica', 'redemoinho'] },
 ];
 /** Para onde o cipó leva. */
-export const CIPO: Readonly<Record<number, number>> = { 25: 33 };
+export const CIPO: Readonly<Record<number, number>> = { 25: 30 };
 
 const duas = (n: number) => Math.round(n * 100) / 100;
 
@@ -77,10 +76,10 @@ export const DESVIO_DA_MIRA = 0.8;
 export const ULTIMA_DA_LAVA = BARCO - 2;
 
 /** Casa de saída no modo rápido. */
-export const SAIDA_RAPIDA = 31;
+export const SAIDA_RAPIDA = 27;
 /** A lava sobe no começo de cada rodada a partir de `inicio`, `passo` casas por vez. */
 export const LAVA: Readonly<Record<Modo, { inicio: number; passo: number }>> = {
-  aventura: { inicio: 13, passo: 2.3 },
+  aventura: { inicio: 12, passo: 4 },
   rapido: { inicio: 3, passo: 3.6 },
 };
 

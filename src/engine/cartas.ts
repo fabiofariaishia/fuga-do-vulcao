@@ -6,8 +6,8 @@ export const CARTAS: readonly TipoCarta[] = [
   'botas', 'dadoDuplo', 'dadoEscolhido', 'troca', 'ima', 'banana', 'bolaDeFogo', 'nemVem',
 ];
 /** Pesos na mesma ordem de `CARTAS`. */
-const PESOS = [8, 8, 10, 8, 18, 18, 20, 10];
-const PESOS_ATRAS = [8, 12, 16, 18, 20, 6, 12, 8];
+const PESOS = [9, 9, 10, 18, 16, 12, 17, 10];
+const PESOS_ATRAS = [9, 11, 13, 26, 18, 4, 11, 9];
 /** Tantas casas atrás do líder já conta como "atrás". */
 const ATRAS = 6;
 

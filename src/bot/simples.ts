@@ -7,7 +7,7 @@ import { CASAS } from '../engine/trilha';
 import { FALTA } from './avaliar';
 
 /** Quantas vezes cada um se lembra das cartas e o quanto a mão do médio treme (graus e força). */
-const USA_CARTA = { facil: 0.05, medio: 0.35 };
+const USA_CARTA = { facil: 0.05, medio: 0.4 };
 const TREMOR = { angulo: 16, forca: 22 };
 
 /** Números do robô, tirados só do que está à vista: a `semente` da partida não é lida. */
