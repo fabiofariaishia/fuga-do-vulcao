@@ -65,6 +65,7 @@ export class Hud implements TelaDaPartida {
   private estado: EstadoJogo | null = null;
   private comandos: Comandos | null = null;
   private valores: number[] = [6];
+  private avisoFixo = '';
   private aoDispensar: (() => void)[] = [];
   private mira: { forca: HTMLInputElement; numero: HTMLElement } | null = null;
 
@@ -96,11 +97,13 @@ export class Hud implements TelaDaPartida {
     for (const j of estado.jogadores) {
       const cartao = this.cartoes.get(j.cor)!;
       const p = this.participantes.find((q) => q.cor === j.cor)!;
-      const marcas = [
-        j.escudo && [CATALOGO_CASAS.escudo, 'com escudo'],
-        j.preso && [CATALOGO_CASAS.areiaMovedica, 'preso na areia'],
-        j.dadoDourado && [CATALOGO_CASAS.dadoDourado, 'com dado dourado'],
-      ].filter((m) => !!m);
+      const marcas = (
+        [
+          [j.escudo, CATALOGO_CASAS.escudo, 'com escudo'],
+          [j.preso, CATALOGO_CASAS.areiaMovedica, 'preso na areia'],
+          [j.dadoDourado, CATALOGO_CASAS.dadoDourado, 'com dado dourado'],
+        ] as const
+      ).filter(([tem]) => tem);
       cartao.classList.toggle('vez', j.cor === daVez && estado.fase !== 'fim');
       cartao.classList.toggle('fora', j.eliminado);
       cartao.setAttribute(
@@ -108,7 +111,7 @@ export class Hud implements TelaDaPartida {
         [
           `${p.nome}, ${NOME_COR[j.cor]}, ${lugares.get(j.cor)}º lugar`,
           j.eliminado ? 'fora da corrida' : '',
-          ...marcas.map((m) => m[1]),
+          ...marcas.map((m) => m[2]),
           j.cartas.length ? `cartas: ${j.cartas.map((c) => CATALOGO_CARTAS[c].nome).join(', ')}` : 'sem cartas',
         ].filter(Boolean).join(', '),
       );
@@ -120,8 +123,8 @@ export class Hud implements TelaDaPartida {
             ...(j.eliminado
               ? [h('small', {}, 'saiu da corrida')]
               : [
-                  ...j.cartas.map((c) => desenho(CATALOGO_CARTAS[c].icone(), 'mini carta')),
-                  ...marcas.map((m) => desenho(m[0].icone(), 'mini marca')),
+                  ...j.cartas.map((c) => desenho(CATALOGO_CARTAS[c].icone(), 'desenho mini')),
+                  ...marcas.map((m) => desenho(m[1].icone(), 'desenho mini marca')),
                   !j.cartas.length && !marcas.length && h('small', {}, p.tipo === 'maquina' ? 'robô' : 'sem cartas'),
                 ]),
           ),
@@ -129,11 +132,16 @@ export class Hud implements TelaDaPartida {
         h('span', { class: 'posicao', 'aria-hidden': 'true' }, `${lugares.get(j.cor)}º`),
       );
     }
-    const aviso = avisoDaLava(estado);
-    this.aviso(aviso);
+    this.mostrarNoTopo(avisoDaLava(estado) || this.avisoFixo);
   }
 
+  /** Fica no lugar do aviso da lava enquanto o vulcão não tiver o que dizer. */
   aviso(texto: string): void {
+    this.avisoFixo = texto;
+    this.mostrarNoTopo(texto);
+  }
+
+  private mostrarNoTopo(texto: string): void {
     const aviso = obter('lava');
     aviso.textContent = texto;
     aviso.hidden = !texto;
@@ -213,7 +221,8 @@ export class Hud implements TelaDaPartida {
     const voltar = h('button', {
       type: 'button', class: 'secundario', onclick: () => this.comandos?.tocarCarta(pedido.escolhida!),
     }, 'Voltar');
-    const texto = !usavel ? item.texto : pedido.alvos.length ? `${item.texto} Toque em quem.` : item.texto;
+    const gasta = this.estado!.usouCarta && cartas[pedido.escolhida] !== 'nemVem';
+    const texto = gasta ? `${item.texto} Só uma carta por vez.` : pedido.alvos.length ? `${item.texto} Toque em quem.` : item.texto;
     return [mao, h('p', { class: 'explica' }, texto), h('div', { class: 'escolhas' }, ...escolhas, voltar)];
   }
 

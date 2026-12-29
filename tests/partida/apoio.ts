@@ -12,11 +12,11 @@ export function estadoBase(mudancas: Partial<EstadoJogo> = {}, cartas: TipoCarta
   return {
     regras: { ...REGRAS_PADRAO.aventura },
     jogadores: participantes.map((p, i) => ({
-      cor: p.cor, casa: 0, cartas: i === 0 ? cartas : [], escudo: false, preso: false, perdeVez: 0,
+      cor: p.cor, casa: 0, cartas: i === 0 ? cartas : [], escudo: false, preso: false, tentativas: 0, perdeVez: 0,
       dadoDourado: false, protegido: false, eliminado: false,
     })),
-    vez: 0, fase: 'jogar', passosRestantes: 0, depoisDaMira: 'passar', usouCarta: false, valorEscolhido: null,
-    dados: [], rodada: 1, lava: -1, desmoronadas: [], bananas: [], semente: 1, vencedor: null, lancamentos: 0,
+    vez: 0, fase: 'jogar', passosRestantes: 0, depoisDaMira: 'passar', depoisDoCaminho: 'passar', usouCarta: false, valorEscolhido: null,
+    dados: [], rodada: 1, rodadaDaLava: 3, lava: -1, desmoronadas: [], bananas: [], semente: 1, vencedor: null, lancamentos: 0,
     ...mudancas,
   };
 }
@@ -33,9 +33,11 @@ export interface Montagem {
   robo?: (e: EstadoJogo) => Acao;
   opcoes?: OpcoesDaPartida;
   quem?: Participante[];
+  /** Resposta de "Ver até o fim" quando não resta pessoa. */
+  verAteOFim?: boolean;
 }
 
-export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, opcoes, quem = participantes }: Montagem = {}) {
+export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, opcoes, quem = participantes, verAteOFim = true }: Montagem = {}) {
   const log: string[] = [];
   const acoes: Acao[] = [];
   const salvos: EstadoJogo[] = [];
@@ -103,6 +105,8 @@ export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, o
     efeitos,
     aoMudar: (e) => void (salvos.push(e), log.push('salvar')),
     aoVencer: (p) => void (vencedor = p.cor),
+    musica: { tensao: (ligada) => void log.push(`tensao ${ligada}`) },
+    aoSemPessoas: async () => (log.push('sem pessoas'), verAteOFim),
   };
   const partida = new Partida(inicial, quem, deps, opcoes);
   const fim = partida.jogar();

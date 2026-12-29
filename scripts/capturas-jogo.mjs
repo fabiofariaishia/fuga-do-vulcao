@@ -59,7 +59,7 @@ async function fotografar([tela, opcoes]) {
     pagina.setDefaultTimeout(20000);
     pagina.on('console', (m) => ['error', 'warning'].includes(m.type()) && erros.push(`${tela} ${nome}: ${m.text()}`));
     pagina.on('pageerror', (e) => erros.push(`${tela} ${nome}: ${e.message}`));
-    await pagina.goto(endereco + fase, { waitUntil: 'networkidle' });
+    await pagina.goto(endereco + fase);
     await pagina.waitForSelector(fase === 'fim' ? '#janela:not([hidden])' : '#opcoes button:enabled');
     await preparar?.(pagina);
     // a HUD não pode passar das bordas

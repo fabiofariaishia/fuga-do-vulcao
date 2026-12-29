@@ -28,11 +28,11 @@ export function abrir(cena: string): Abertura {
     regras: config.regras,
     jogadores: CORES.map((cor, i) => ({
       cor, casa: casas[i]!, cartas: [['botas', 'ima', 'dadoEscolhido'], ['banana'], [], ['nemVem', 'troca']][i] as never,
-      escudo: i === 1, preso: i === 2, perdeVez: 0, dadoDourado: i === 0, protegido: false, eliminado: false,
+      escudo: i === 1, preso: i === 2, tentativas: 0, perdeVez: 0, dadoDourado: i === 0, protegido: false, eliminado: false,
     })),
     vez: 0,
     fase: cena === 'caminho' ? 'caminho' : cena === 'mirar' ? 'mirar' : cena === 'fim' ? 'fim' : 'jogar',
-    passosRestantes: 2, depoisDaMira: 'passar', usouCarta: false, valorEscolhido: null, dados: [4],
+    passosRestantes: 2, depoisDaMira: 'passar', depoisDoCaminho: 'passar', usouCarta: false, valorEscolhido: null, dados: [4],
     rodada: 2, rodadaDaLava: 4, lava: -1, desmoronadas: [], bananas: [], semente: 1,
     vencedor: cena === 'fim' ? 'vermelho' : null, lancamentos: 9,
   };

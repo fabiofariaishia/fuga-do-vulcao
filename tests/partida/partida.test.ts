@@ -195,3 +195,41 @@ describe('Partida: robô, rede e avisos', () => {
     expect(p.sons).toEqual(['suaVez']);
   });
 });
+
+describe('Partida: tensão da música', () => {
+  it('reavalia ao retomar e depois de encenar, e desliga no fim', async () => {
+    const perto = estadoBase({ lava: 0, jogadores: estadoBase().jogadores });
+    const p = montar({ inicial: perto, passos: [{ estado: { lava: -1 } }, FIM] });
+    await p.assentar();
+    expect(p.log.filter((l) => l.startsWith('tensao'))).toEqual(['tensao true']);
+    p.partida.lancarDado();
+    await p.assentar();
+    expect(p.log.filter((l) => l.startsWith('tensao'))).toEqual(['tensao true', 'tensao false']);
+    p.partida.lancarDado();
+    await p.fim;
+    expect(p.log.filter((l) => l.startsWith('tensao')).at(-1)).toBe('tensao false');
+  });
+});
+
+describe('Partida: todas as pessoas eliminadas', () => {
+  const eliminada = () => {
+    const base = estadoBase({ vez: 1 });
+    return { ...base, jogadores: base.jogadores.map((j, i) => ({ ...j, eliminado: i === 0 })) };
+  };
+
+  it('"Sair" para a partida sem jogar mais nada', async () => {
+    const p = montar({ inicial: eliminada(), verAteOFim: false });
+    await p.fim;
+    expect(p.log).toContain('sem pessoas');
+    expect(p.acoes).toEqual([]);
+    expect(p.vencedor()).toBe('');
+  });
+
+  it('"Ver até o fim" pergunta uma vez só e segue com os robôs', async () => {
+    const jogadores = eliminada().jogadores;
+    const p = montar({ inicial: eliminada(), passos: [{ estado: { jogadores } }, FIM] });
+    await p.fim;
+    expect(p.log.filter((l) => l === 'sem pessoas')).toHaveLength(1);
+    expect(p.acoes).toHaveLength(2);
+  });
+});

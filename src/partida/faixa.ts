@@ -51,6 +51,8 @@ export function explicar(evento: Evento, nome: (cor: Cor) => string): Faixa | nu
       const item = evento.com === 'nemVem' ? CATALOGO_CARTAS.nemVem : CATALOGO_CASAS.escudo;
       return de(item, { titulo: 'Defendeu!', texto: `${nome(evento.cor)} se protegeu ${com}.`, tom: 'bom' });
     }
+    case 'passouDoBarco':
+      return de(CATALOGO_CASAS.barco, { titulo: 'Quase lá!', texto: `${nome(evento.cor)} precisa tirar o número exato para embarcar.`, tom: 'neutro' });
     case 'continuaPreso':
       return de(CATALOGO_CASAS.areiaMovedica, { texto: `${nome(evento.cor)} ainda está preso.` });
     case 'banana':

@@ -206,7 +206,7 @@ svg {
   justify-content: flex-end;
   align-items: center;
   gap: 8px;
-  height: 262px;
+  min-height: 250px;
 }
 #mensagem {
   flex: none;
@@ -490,7 +490,7 @@ svg {
   }
   #painel {
     width: clamp(230px, 25vw, 320px);
-    height: auto;
+    min-height: 0;
     justify-content: center;
   }
   #faixa {
@@ -584,4 +584,15 @@ svg {
 #janela-outro {
   background: #e9e1d0;
   color: var(--tinta);
+}
+
+@media (orientation: landscape) and (max-width: 1000px) {
+  #lancar {
+    min-width: 0;
+    width: 100%;
+    padding-inline: 10px;
+    gap: 8px;
+    font-size: 17px;
+    white-space: nowrap;
+  }
 }

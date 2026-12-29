@@ -36,8 +36,14 @@ const gravado = (estado: unknown, extra: object = {}) =>
   JSON.stringify({ versao: 1, salvaEm: 1, config, estado, ...extra });
 
 describe('salvar e ler', () => {
-  it.each(['jogar', 'caminho', 'mirar'] as const)('volta no mesmo ponto na fase %s', (fase) => {
-    const estado: EstadoJogo = estadoBase({ fase, passosRestantes: 2, depoisDaMira: 'jogar', usouCarta: true });
+  it.each([
+    ['jogar, com a carta já usada', { fase: 'jogar', usouCarta: true, valorEscolhido: 5 }],
+    ['caminho das botas (depois ainda lança)', { fase: 'caminho', passosRestantes: 2, depoisDoCaminho: 'jogar', usouCarta: true }],
+    ['caminho do dado (depois passa a vez)', { fase: 'caminho', passosRestantes: 4, depoisDoCaminho: 'passar', dados: [5] }],
+    ['mirar da carta', { fase: 'mirar', depoisDaMira: 'jogar', usouCarta: true }],
+    ['mirar da casa do vulcão', { fase: 'mirar', depoisDaMira: 'passar', dados: [3] }],
+  ] as [string, Partial<EstadoJogo>][])('volta no mesmo ponto: %s', (_nome, mudancas) => {
+    const estado = estadoBase({ rodada: 4, lava: 0.2, ...mudancas });
     const { d } = deposito();
     expect(salvarPartida(config, estado, d)).toBe(true);
     expect(abrirPartida('?retomar=1', () => 99, d)).toEqual({ config, estado, recusada: false, retomada: true });

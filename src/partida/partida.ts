@@ -8,6 +8,7 @@ import { TOTAL_PRINCIPAL } from '../engine/trilha';
 import type { ContratoCena, Mira } from '../scene/contrato';
 import type { Cor, Nivel, Participante } from '../shared/config';
 import { explicar, type Faixa } from './faixa';
+import { lavaPerto } from './placar';
 
 export interface Motor {
   aplicar(estado: EstadoJogo, acao: Acao): Resultado;
@@ -39,6 +40,10 @@ export interface Dependencias {
   /** Chamado a cada ação aplicada, antes de animar: é onde a partida é salva. */
   aoMudar(estado: EstadoJogo): void;
   aoVencer(vencedor: Participante, estado: EstadoJogo): void;
+  /** A música aperta quando a lava está perto de alguém. */
+  musica: { tensao(ligada: boolean): void };
+  /** Todas as pessoas saíram: true = "Ver até o fim"; false = sair. */
+  aoSemPessoas(): Promise<boolean>;
 }
 
 export interface OpcoesDaPartida {
@@ -88,8 +93,15 @@ export class Partida {
   async jogar(): Promise<void> {
     const { cena, tela, efeitos } = this.deps;
     let anunciar = this.opcoes.anunciar;
+    let perguntou = false;
     cena.posicionar(this.estado);
+    this.medirTensao();
     while (this.estado.fase !== 'fim') {
+      if (!perguntou && this.semPessoas()) {
+        perguntou = true;
+        tela.atualizar(this.estado);
+        if (!(await this.deps.aoSemPessoas())) return;
+      }
       const vez = this.participante(this.cor);
       const pessoaAqui = vez.tipo === 'humano' && !this.remoto(vez.cor);
       tela.atualizar(this.estado);
@@ -123,12 +135,22 @@ export class Partida {
       this.deps.aoMudar(this.estado);
       await this.animar(acao, resultado.eventos, pessoaAqui);
     }
+    this.deps.musica.tensao(false);
     const vencedor = this.participante(this.estado.vencedor!);
     tela.atualizar(this.estado);
     tela.mensagem(`${vencedor.nome} venceu!`);
     efeitos.evento({ tipo: 'venceu', cor: vencedor.cor }, { humano: vencedor.tipo === 'humano' });
     await cena.comemorar(vencedor.cor);
     this.deps.aoVencer(vencedor, this.estado);
+  }
+
+  private semPessoas(): boolean {
+    return this.estado.jogadores.every((j) => j.eliminado || this.participante(j.cor).tipo === 'maquina');
+  }
+
+  private medirTensao(): void {
+    const pessoas = this.participantes.filter((p) => p.tipo === 'humano').map((p) => p.cor);
+    this.deps.musica.tensao(lavaPerto(this.estado, pessoas));
   }
 
   /** Ação vinda de fora deste aparelho (online). Se chegar antes da hora, fica na fila. */
@@ -168,7 +190,8 @@ export class Partida {
       tela.mensagem(preso ? `${vez.nome}, tire um número par para sair!` : `${vez.nome}, sua vez!`);
       this.pedirJogada();
     } else if (fase === 'caminho') {
-      tela.mensagem(`${vez.nome}, escolha o caminho`);
+      const botas = this.estado.depoisDoCaminho === 'jogar';
+      tela.mensagem(`${vez.nome}, escolha o caminho${botas ? ' das botas' : ''}`);
       const casas = this.deps.motor.acoesLegais(this.estado).flatMap((a) => (a.tipo === 'caminho' ? [a.casa] : []));
       cena.destacarCasas(casas);
       // as casas depois da principal são as dos atalhos
@@ -338,6 +361,7 @@ export class Partida {
       tela.dados(rolou.valores);
     }
     await encenar(eventos.slice(i + 1));
+    this.medirTensao();
     tela.atualizar(this.estado);
     if (explicou) {
       await Promise.race([cena.esperar(PAUSA_DA_FAIXA), tela.dispensada()]);

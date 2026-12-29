@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisoDaLava, posicoes } from '../../src/partida/placar';
+import { avisoDaLava, lavaPerto, posicoes } from '../../src/partida/placar';
 import { explicar } from '../../src/partida/faixa';
 import { estadoBase } from './apoio';
 
@@ -32,9 +32,27 @@ describe('aviso da lava', () => {
     [{ rodada: 2, rodadaDaLava: 3 }, 'O vulcão acorda em 1 rodada'],
     [{ rodada: 3, rodadaDaLava: 3 }, 'O vulcão vai acordar!'],
     [{ lava: 0.1, rodadaDaLava: 3, rodada: 5 }, 'A lava está subindo!'],
-    [{}, ''],
+    [{}, 'O vulcão acorda em 2 rodadas'],
   ])('%o', (mudancas, texto) => {
     expect(avisoDaLava(estadoBase(mudancas))).toBe(texto);
+  });
+});
+
+describe('lava perto (tensão da música)', () => {
+  // cada casa vale 1/59 do caminho
+  const em = (casa: number, lava: number, extra: object = {}) => ({ ...com([casa, 0], [extra]), lava });
+
+  it.each([
+    ['vulcão calmo', em(3, -1), false],
+    ['pessoa a 6 casas', em(16, 10 / 59), true],
+    ['pessoa a 7 casas', em(17, 10 / 59), false],
+    ['pessoa eliminada não conta', em(11, 10 / 59, { eliminado: true }), false],
+  ])('%s', (_nome, estado, esperado) => {
+    expect(lavaPerto(estado, ['vermelho'])).toBe(esperado);
+  });
+
+  it('robô perto da lava não liga a tensão', () => {
+    expect(lavaPerto(em(40, 10 / 59), ['vermelho'])).toBe(false);
   });
 });
 
@@ -52,6 +70,10 @@ describe('faixa de explicação', () => {
     const bola = { tipo: 'bolaDeFogo', cor: 'vermelho', angulo: 0, forca: 0, impacto: { x: 0, z: 0 } } as const;
     expect(explicar({ ...bola, atingidos: ['amarelo'] }, nome)?.texto).toBe('Acertou: Robô!');
     expect(explicar({ ...bola, atingidos: [] }, nome)?.texto).toBe('Não acertou ninguém.');
+  });
+
+  it('chegada exata: avisa quando passa do barco', () => {
+    expect(explicar({ tipo: 'passouDoBarco', cor: 'vermelho' }, nome)?.titulo).toBe('Quase lá!');
   });
 
   it('o que não precisa de explicação não abre faixa', () => {

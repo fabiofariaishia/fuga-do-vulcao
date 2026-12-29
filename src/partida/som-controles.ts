@@ -2,6 +2,7 @@
 import { alternar, comVolume, type Canal } from '../musica/escolha';
 import type { Ajustes } from '../ui/armazenamento';
 import { ICONES } from '../ui/desenhos';
+import { ICONES_DO_SOM } from './icones';
 import { desenho, h } from '../ui/dom';
 
 export function montarControlesDeSom(
@@ -50,8 +51,8 @@ export function montarControlesDeSom(
 
   function pintar(): void {
     for (const [botao, ligado, nome, icone, mudo] of [
-      [efeitos, ajustes.som, 'Sons de efeitos', ICONES.som, ICONES.somDesligado],
-      [musica, ajustes.musica, 'Música de fundo', ICONES.musica, ICONES.musicaDesligada],
+      [efeitos, ajustes.som, 'Sons de efeitos', ICONES_DO_SOM.som, ICONES_DO_SOM.somDesligado],
+      [musica, ajustes.musica, 'Música de fundo', ICONES_DO_SOM.musica, ICONES_DO_SOM.musicaDesligada],
     ] as const) {
       botao.setAttribute('aria-pressed', String(ligado));
       botao.setAttribute('aria-label', nome);

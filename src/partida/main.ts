@@ -4,19 +4,19 @@ import { escolherAcao } from '../bot/bot';
 import { criarEfeitos } from '../efeitos';
 import { acoesLegais, aplicar } from '../engine/motor';
 import { guardarPosicao, retirarPosicao } from '../musica/continuacao';
-import { criarMusica } from '../musica/tocador';
+import { criarMusica, type Musica } from '../musica/tocador';
 import type { ContratoCena } from '../scene/contrato';
 import { urlDaPartida, URL_RETOMAR } from '../shared/config';
 import { apagarPartida, salvarPartida } from '../shared/retomada';
 import { ajustesSalvos, guardarAjustes } from '../ui/contexto';
 import { desenho } from '../ui/dom';
-import { ICONES } from '../ui/desenhos';
 import { abrirPartida } from './abertura';
 import { aplicarAjustes } from './ajustes';
 import { criarPausador, pausarAoOcultar } from './atividade';
 import { efeitosDepoisDoToque } from './gesto-antes';
 import { Gestos, ToqueDuplo } from './gestos';
 import { Hud } from './hud';
+import { ICONES_DO_SOM } from './icones';
 import { Partida, type Motor } from './partida';
 import { posicoes } from './placar';
 import { montarControlesDeSom } from './som-controles';
@@ -94,7 +94,7 @@ async function iniciar(): Promise<void> {
   botaoSair.id = 'sair';
   botaoSair.className = 'redondo';
   botaoSair.setAttribute('aria-label', 'Pausar ou sair da partida');
-  botaoSair.append(desenho(ICONES.pausa));
+  botaoSair.append(desenho(ICONES_DO_SOM.pausa));
   barra.append(botaoSair);
   montarControlesDeSom(
     barra,
@@ -129,8 +129,9 @@ async function iniciar(): Promise<void> {
   hud.botaoVista.addEventListener('click', comToque(() => void cena.vistaPadrao()));
   ajustar();
   window.addEventListener('resize', ajustar);
-  // os cartões e o aviso da lava mudam a altura do topo durante a partida
-  new ResizeObserver(ajustar).observe(document.getElementById('topo')!);
+  // cartões, aviso da lava e mão de cartas mudam a altura da HUD durante a partida
+  const observador = new ResizeObserver(ajustar);
+  for (const id of ['topo', 'painel']) observador.observe(document.getElementById(id)!);
 
   const partida = new Partida(
     estado,
@@ -142,6 +143,17 @@ async function iniciar(): Promise<void> {
       tela: hud,
       efeitos,
       aoMudar: salvar,
+      // `tensao` chega com o tocador da frente música; sem ela, nada muda
+      musica: { tensao: (ligada) => (musica as Musica & { tensao?(l: boolean): void }).tensao?.(ligada) },
+      aoSemPessoas: () =>
+        new Promise<boolean>((responder) =>
+          hud.abrirJanela({
+            titulo: 'A lava alcançou vocês!',
+            texto: 'Os robôs continuam na corrida.',
+            principal: ['Ver até o fim', comToque(() => (hud.fecharJanela(), responder(true)))],
+            outro: ['Sair', () => (responder(false), sairParaMenu())],
+          }),
+        ),
       aoVencer: (vencedor, fim) => {
         musica.abaixar(true);
         const lugares = posicoes(fim);
