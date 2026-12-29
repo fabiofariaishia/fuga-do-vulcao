@@ -11,7 +11,7 @@ const RAIO_FINAL = 10.4;
 /** Alcance da bola de fogo e raio em que ela atinge alguém, em unidades do chão. */
 export const ALCANCE_MINIMO = 3.6;
 export const ALCANCE_MAXIMO = 11;
-export const RAIO_DO_IMPACTO = 1.4;
+export const RAIO_DO_IMPACTO = 1.5;
 
 const TIPOS: Readonly<Record<number, TipoCasa>> = {
   0: 'inicio', 3: 'bau', 5: 'catapulta', 7: 'vulcao', 9: 'buraco', 11: 'dadoDourado', 13: 'evento',

@@ -15,6 +15,7 @@ export interface AvisoDaCena {
 }
 
 export interface ContratoCena {
+  // Construção: `new Cena(canvas, estado)`. Ao fim de `encenar`, a tela é igual a `posicionar(estado)`.
   // vista e ritmo, iguais aos da base
   redimensionar(largura: number, altura: number, areaLivre: Area): void;
   orbitar(dx: number, dy: number): void;
