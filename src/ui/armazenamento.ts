@@ -1,6 +1,7 @@
 import { FAIXAS, VARIAR } from '../musica/faixas';
 import { normalizarVolume } from '../musica/volume';
-import { CORES, type Cor } from '../shared/config';
+import { CORES, type Aparencia, type Cor } from '../shared/config';
+import { lerAparencia } from './aparencia';
 
 /** Jogador cadastrado no aparelho. */
 export interface Jogador {
@@ -8,6 +9,7 @@ export interface Jogador {
   nome: string;
   avatar: string;
   corPreferida: Cor;
+  aparencia: Aparencia;
 }
 
 export interface Ajustes {
@@ -62,12 +64,12 @@ export function lerJogadores(deposito: Deposito): Jogador[] {
   if (!Array.isArray(bruto)) return [];
   const lidos = new Map<string, Jogador>();
   for (const item of bruto) {
-    const { id, nome, avatar, corPreferida } = comoObjeto(item);
+    const { id, nome, avatar, corPreferida, aparencia } = comoObjeto(item);
     if (typeof id !== 'string' || typeof nome !== 'string' || typeof avatar !== 'string') continue;
     const cor = CORES.find((c) => c === corPreferida);
     const limpo = nome.trim().slice(0, MAX_NOME).trim();
     if (!cor || !limpo || !id || lidos.has(id)) continue;
-    lidos.set(id, { id, nome: limpo, avatar, corPreferida: cor });
+    lidos.set(id, { id, nome: limpo, avatar, corPreferida: cor, aparencia: lerAparencia(aparencia) });
   }
   return [...lidos.values()].slice(0, MAX_JOGADORES);
 }

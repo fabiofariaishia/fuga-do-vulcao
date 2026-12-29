@@ -1,5 +1,6 @@
-import { AJUDAS, CORES, REGRAS_PADRAO, type Ajudas, type ConfigPartida, type Cor, type Estilo, type Modo, type Participante, type Nivel, type Regras } from '../shared/config';
+import { AJUDAS, APARENCIA_PADRAO, CORES, REGRAS_PADRAO, type Ajudas, type Aparencia, type ConfigPartida, type Cor, type Estilo, type Modo, type Participante, type Nivel, type Regras } from '../shared/config';
 import { MAX_NOME, type Jogador } from './armazenamento';
+import { aparenciasDosRobos } from './aparencia';
 import { SIMBOLO_COR } from './cores';
 
 export type Assento =
@@ -13,6 +14,8 @@ export interface Rascunho {
   regras: Regras;
   /** Nome digitado por assento. Fica na cor, mesmo que o assento mude de ocupante e volte. */
   nomes?: Partial<Record<Cor, string>>;
+  /** Boneco de quem só digita o nome. Cadastrado usa o do cadastro. */
+  aparencias?: Partial<Record<Cor, Aparencia>>;
 }
 
 /** Tira quebras, controles e espaços sobrando e corta no limite, sem partir emoji. */
@@ -41,6 +44,22 @@ export function nomeDaMaquina(cor: Cor): string {
   return `Robô ${cor.charAt(0).toUpperCase()}${cor.slice(1)}`;
 }
 
+/** O boneco de cada lugar, como aparece no cartão e como vai para o jogo. */
+export function aparenciasDoRascunho(rascunho: Rascunho, jogadores: readonly Jogador[]): Record<Cor, Aparencia> {
+  const todas = Object.fromEntries(CORES.map((c) => [c, { ...APARENCIA_PADRAO }])) as Record<Cor, Aparencia>;
+  const pessoas: Aparencia[] = [];
+  for (const cor of CORES) {
+    const a = rascunho.assentos[cor];
+    if (a.tipo !== 'humano') continue;
+    const cadastrado = jogadores.find((j) => j.id === a.jogadorId);
+    todas[cor] = { ...(cadastrado?.aparencia ?? rascunho.aparencias?.[cor] ?? APARENCIA_PADRAO) };
+    pessoas.push(todas[cor]);
+  }
+  const robos = CORES.filter((c) => rascunho.assentos[c].tipo === 'maquina');
+  aparenciasDosRobos(robos.length, pessoas).forEach((roupa, i) => (todas[robos[i]!] = roupa));
+  return todas;
+}
+
 export type Montagem = { ok: true; config: ConfigPartida } | { ok: false; erros: string[] };
 
 export function montarConfig(rascunho: Rascunho, jogadores: readonly Jogador[]): Montagem {
@@ -53,6 +72,7 @@ export function montarConfig(rascunho: Rascunho, jogadores: readonly Jogador[]):
   if (ocupados.length < 2) erros.push('Escolha pelo menos 2 participantes.');
   if (humanos === 0) erros.push('É preciso pelo menos 1 jogador humano.');
 
+  const roupas = aparenciasDoRascunho(rascunho, jogadores);
   const digitado = (cor: Cor) => limparNome(rascunho.nomes?.[cor] ?? '');
   const semNome = ocupados.filter((o) => o.assento.tipo === 'humano' && o.assento.jogadorId === null && !digitado(o.cor)).length;
   const usados = new Set<string>();
@@ -60,14 +80,14 @@ export function montarConfig(rascunho: Rascunho, jogadores: readonly Jogador[]):
   const participantes: Participante[] = [];
   for (const { cor, assento } of ocupados) {
     if (assento.tipo === 'maquina') {
-      participantes.push({ cor, nome: nomeDaMaquina(cor), avatar: AVATAR_MAQUINA, tipo: 'maquina', nivel: assento.nivel });
+      participantes.push({ cor, nome: nomeDaMaquina(cor), avatar: AVATAR_MAQUINA, tipo: 'maquina', nivel: assento.nivel, aparencia: roupas[cor] });
     } else if (assento.jogadorId === null) {
       let nome = digitado(cor);
       if (!nome) {
         convidado += 1;
         nome = semNome > 1 ? `Convidado ${convidado}` : 'Convidado';
       }
-      participantes.push({ cor, nome, avatar: AVATAR_CONVIDADO, tipo: 'humano' });
+      participantes.push({ cor, nome, avatar: AVATAR_CONVIDADO, tipo: 'humano', aparencia: roupas[cor] });
     } else {
       const jogador = jogadores.find((j) => j.id === assento.jogadorId);
       if (!jogador) {
@@ -76,7 +96,7 @@ export function montarConfig(rascunho: Rascunho, jogadores: readonly Jogador[]):
       }
       if (usados.has(jogador.id)) erros.push(`${jogador.nome} está em duas cores.`);
       usados.add(jogador.id);
-      participantes.push({ cor, nome: jogador.nome, avatar: jogador.avatar, tipo: 'humano' });
+      participantes.push({ cor, nome: jogador.nome, avatar: jogador.avatar, tipo: 'humano', aparencia: roupas[cor] });
     }
   }
   if (erros.length > 0) return { ok: false, erros };

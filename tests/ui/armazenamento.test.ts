@@ -3,6 +3,7 @@ import {
   AJUSTES_PADRAO, CHAVE_AJUSTES, CHAVE_JOGADORES, lerAjustes, lerJogadores, salvarAjustes, salvarJogadores,
   type Deposito, type Jogador,
 } from '../../src/ui/armazenamento';
+import { APARENCIA_PADRAO } from '../../src/shared/config';
 
 function deposito(inicial: Record<string, string> = {}): Deposito {
   const mapa = new Map(Object.entries(inicial));
@@ -12,7 +13,7 @@ const quebrado: Deposito = {
   getItem: () => { throw new Error('bloqueado'); },
   setItem: () => { throw new Error('cheio'); },
 };
-const j = (id: string): Jogador => ({ id, nome: `J${id}`, avatar: '🦊', corPreferida: 'verde' });
+const j = (id: string): Jogador => ({ id, nome: `J${id}`, avatar: '🦊', corPreferida: 'verde', aparencia: { ...APARENCIA_PADRAO } });
 
 describe('jogadores', () => {
   it('salva e lê', () => {
@@ -31,6 +32,14 @@ describe('jogadores', () => {
     const lidos = lerJogadores(deposito({ [CHAVE_JOGADORES]: JSON.stringify(lista) }));
     expect(lidos.map((p) => p.id)).toEqual(['4', '5', '6', '7']);
     expect(lidos[0]?.nome).toBe('x'.repeat(14));
+  });
+
+  it('guarda o boneco; cadastro antigo ou valor inválido recebe o padrão', () => {
+    const comRoupa = { ...j('1'), aparencia: { corpo: 'feminino', chapeu: 'palha', blusa: 'colete', baixo: 'saiaPregas' } };
+    const antigo = { id: '2', nome: 'J2', avatar: '🦊', corPreferida: 'verde' };
+    const invalido = { ...j('3'), aparencia: 'capa' };
+    const lidos = lerJogadores(deposito({ [CHAVE_JOGADORES]: JSON.stringify([comRoupa, antigo, invalido]) }));
+    expect(lidos.map((p) => p.aparencia)).toEqual([comRoupa.aparencia, APARENCIA_PADRAO, APARENCIA_PADRAO]);
   });
 
   it('não lança quando o depósito falha', () => {

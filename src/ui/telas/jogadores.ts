@@ -1,4 +1,5 @@
-import { CORES, type Cor } from '../../shared/config';
+import { APARENCIA_PADRAO, CORES, type Cor } from '../../shared/config';
+import { abrirEditorDeBoneco } from '../componentes/editor-boneco';
 import { MAX_JOGADORES, MAX_NOME, type Jogador } from '../armazenamento';
 import { abrirDialogo, confirmar } from '../componentes/dialogo';
 import { guardarJogadores, jogadoresSalvos, type Tela } from '../contexto';
@@ -24,6 +25,7 @@ export function telaJogadores(): Tela {
   function ficha(j: Jogador): HTMLElement {
     return h('li', { class: `ficha cor-${j.corPreferida}` },
       h('span', { class: 'retrato', 'aria-hidden': 'true' }, j.avatar),
+      desenho(exploradorSVG(j.corPreferida, j.aparencia), 'desenho boneco-ficha'),
       h('span', { class: 'quem' },
         h('b', {}, j.nome),
         h('small', {}, `${SIMBOLO_COR[j.corPreferida]} prefere ${NOME_COR[j.corPreferida].toLowerCase()}`),
@@ -55,6 +57,17 @@ export function telaJogadores(): Tela {
     let avatar = atual?.avatar ?? AVATARES.find((a) => !jogadores.some((j) => j.avatar === a))!;
     let cor: Cor = atual?.corPreferida ?? CORES.find((c) => !emUso.has(c)) ?? 'vermelho';
 
+    let aparencia = atual?.aparencia ?? { ...APARENCIA_PADRAO };
+    const figura = h('span', { class: 'boneco-form' });
+    const pintarBoneco = () => figura.replaceChildren(desenho(exploradorSVG(cor, aparencia)));
+    const mudarBoneco = h('button', {
+      type: 'button', class: 'botao amarelo mudar-boneco',
+      onclick: () => abrirEditorDeBoneco(cor, aparencia, (nova) => {
+        aparencia = nova;
+        pintarBoneco();
+      }),
+    }, figura, 'Mudar o boneco');
+
     const nome = h('input', { type: 'text', id: 'nome-jogador', maxlength: MAX_NOME, autocomplete: 'off', enterkeyhint: 'done', placeholder: 'Ex.: Ana' });
     nome.value = atual?.nome ?? '';
     const erro = h('p', { class: 'erro', role: 'alert' });
@@ -83,9 +96,15 @@ export function telaJogadores(): Tela {
       h('span', { class: 'campo' }, 'Avatar'),
       escolha('avatares', 'Avatar', AVATARES, avatar, (a) => [a], (a) => `Avatar ${a}`, (a) => (avatar = a)),
       h('span', { class: 'campo' }, 'Cor preferida'),
-      escolha('paleta', 'Cor preferida', CORES, cor, (c) => [desenho(exploradorSVG(c)), h('span', {}, NOME_COR[c])], (c) => NOME_COR[c], (c) => (cor = c)),
+      escolha('paleta', 'Cor preferida', CORES, cor, (c) => [desenho(exploradorSVG(c)), h('span', {}, NOME_COR[c])], (c) => NOME_COR[c], (c) => {
+        cor = c;
+        pintarBoneco();
+      }),
+      h('span', { class: 'campo' }, 'Boneco'),
+      mudarBoneco,
       h('div', { class: 'acoes' }, cancelar, h('button', { type: 'submit', class: 'botao verde' }, 'Salvar')),
     );
+    pintarBoneco();
     const dialogo = abrirDialogo(atual ? 'Editar jogador' : 'Novo jogador', formulario);
     cancelar.addEventListener('click', () => dialogo.close());
     formulario.addEventListener('submit', (evento) => {
@@ -98,7 +117,7 @@ export function telaJogadores(): Tela {
         return;
       }
       const id = atual?.id ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-      const novo: Jogador = { id, nome: limpo, avatar, corPreferida: cor };
+      const novo: Jogador = { id, nome: limpo, avatar, corPreferida: cor, aparencia };
       dialogo.close();
       gravar(atual ? jogadores.map((j) => (j.id === id ? novo : j)) : [...jogadores, novo]);
     });

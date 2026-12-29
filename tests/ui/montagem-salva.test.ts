@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REGRAS_PADRAO } from '../../src/shared/config';
+import { APARENCIA_PADRAO, REGRAS_PADRAO, type Aparencia } from '../../src/shared/config';
 import type { Deposito, Jogador } from '../../src/ui/armazenamento';
 import { CHAVE_MONTAGEM, lerMontagem, salvarMontagem } from '../../src/ui/montagem-salva';
 import type { Rascunho } from '../../src/ui/partida-config';
@@ -9,7 +9,8 @@ function deposito(inicial?: unknown): Deposito {
   if (inicial !== undefined) mapa.set(CHAVE_MONTAGEM, typeof inicial === 'string' ? inicial : JSON.stringify(inicial));
   return { getItem: (k) => mapa.get(k) ?? null, setItem: (k, v) => void mapa.set(k, v) };
 }
-const ana: Jogador = { id: 'a', nome: 'Ana', avatar: '🦊', corPreferida: 'azul' };
+const ana: Jogador = { id: 'a', nome: 'Ana', avatar: '🦊', corPreferida: 'azul', aparencia: { ...APARENCIA_PADRAO } };
+const roupa: Aparencia = { corpo: 'feminino', chapeu: 'bone', blusa: 'listrada', baixo: 'saia' };
 const rascunho: Rascunho = {
   assentos: {
     vermelho: { tipo: 'humano', jogadorId: null },
@@ -22,6 +23,7 @@ const rascunho: Rascunho = {
     ninguemSai: false, miraAssistida: false, chegadaLivre: true,
   },
   nomes: { vermelho: 'Lia' },
+  aparencias: { vermelho: roupa },
 };
 
 describe('última montagem', () => {
@@ -50,12 +52,18 @@ describe('última montagem', () => {
       },
       regras: REGRAS_PADRAO.aventura,
       nomes: {},
+      aparencias: {},
     });
   });
 
   it('aproveita as ajudas salvas que forem lógicas e completa o resto', () => {
     const lido = lerMontagem(deposito({ ...rascunho, regras: { modo: 'classico', castigosLeves: true, ninguemSai: 'sim', bonus: true } }), []);
     expect(lido?.regras).toEqual({ ...REGRAS_PADRAO.aventura, castigosLeves: true });
+  });
+
+  it('lembra o boneco de cada lugar; valor inválido vira o padrão', () => {
+    const lido = lerMontagem(deposito({ ...rascunho, aparencias: { vermelho: roupa, azul: 5, verde: { ...roupa, chapeu: 'x' } } }), [ana]);
+    expect(lido?.aparencias).toEqual({ vermelho: roupa, azul: APARENCIA_PADRAO, verde: { ...roupa, chapeu: 'explorador' } });
   });
 
   it('limpa nome salvo e não repete jogador em duas cores', () => {
