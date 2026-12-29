@@ -1,96 +1,88 @@
-/** Onde cada coisa fica no tabuleiro 3D. 1 unidade = 1 casa; centro em (0, 0). */
-import { Quaternion, Vector3 } from 'three';
-import { CORES, type Cor } from '../shared/config';
-import { BASE, casaDaPista, CENTRO, ULTIMA_DA_PISTA } from '../engine/tabuleiro';
-import type { EstadoJogo } from '../engine/tipos';
+/** Onde cada coisa fica na ilha e as contas puras da cena. O vulcão fica em (0, 0); o chão em y = 0. */
+import { Plane, Quaternion, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
+import { CASAS } from '../engine/trilha';
+import type { Mira } from './contrato';
+import type { Ponto, Tamanho } from './vista';
 
-export const RAIO_DO_PEAO = 0.43;
-export const ESCALA_NO_CENTRO = 0.66;
-/** Encaixes no triângulo vermelho: três ao fundo e um à frente. */
-const NO_CENTRO: readonly Ponto[] = [
-  { x: -1.18, z: -0.58 },
-  { x: -1.18, z: 0 },
-  { x: -1.18, z: 0.58 },
-  { x: -0.62, z: 0 },
+export const RAIO_DA_CASA = 0.62;
+/** Face de cima das casas, onde os exploradores pisam. */
+export const TOPO_DA_CASA = 0.3;
+export const RAIO_DA_BASE_DO_VULCAO = 3.05;
+export const RAIO_DO_EXPLORADOR = 0.4;
+export const CRATERA = new Vector3(0, 3.35, 0);
+export const LUGAR_DO_DADO = { x: 10.2, z: 10.2 };
+export const LUGAR_DO_BARCO = { x: 1.9, z: -13.1 };
+export const LUGAR_DO_TEMPLO = { x: 6.25, z: -0.75 };
+
+/** Com mais de um na casa, os lugares (x, z) e o tamanho de cada um. */
+const ARRUMACOES: readonly { escala: number; lugares: readonly (readonly [number, number])[] }[] = [
+  { escala: 1, lugares: [[0, 0]] },
+  { escala: 0.86, lugares: [[-0.37, 0], [0.37, 0]] },
+  { escala: 0.76, lugares: [[-0.36, -0.28], [0.36, -0.28], [0, 0.34]] },
+  { escala: 0.72, lugares: [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]] },
 ];
 
-export interface Ponto {
+export interface Lugar {
   x: number;
+  y: number;
   z: number;
-}
-
-export interface Lugar extends Ponto {
   escala: number;
 }
 
-/** Quartos de volta (sentido horário) de cada cor em relação ao vermelho. */
-export function girar(ponto: Ponto, quartos: number): Ponto {
-  let { x, z } = ponto;
-  for (let i = 0; i < quartos; i++) [x, z] = [-z, x];
-  return { x: x + 0, z: z + 0 };
+/** Posição e tamanho de cada explorador, na ordem recebida; eliminado tem escala 0. */
+export function arrumar(exploradores: readonly { casa: number; eliminado: boolean }[]): Lugar[] {
+  return exploradores.map((e, i) => {
+    const casa = CASAS[e.casa]!;
+    const juntos = exploradores.flatMap((o, k) => (o.casa === e.casa && !o.eliminado ? [k] : []));
+    if (e.eliminado) return { x: casa.x, y: TOPO_DA_CASA, z: casa.z, escala: 0 };
+    const { escala, lugares } = ARRUMACOES[Math.min(juntos.length, ARRUMACOES.length) - 1]!;
+    const [dx, dz] = lugares[juntos.indexOf(i) % lugares.length]!;
+    return { x: casa.x + dx, y: TOPO_DA_CASA, z: casa.z + dz, escala };
+  });
 }
 
-/** Primeiro quarto da pista, como [linha, coluna] da grade 15 x 15, a partir da saída vermelha. */
-const QUARTO: readonly (readonly [number, number])[] = [
-  [6, 1], [6, 2], [6, 3], [6, 4], [6, 5],
-  [5, 6], [4, 6], [3, 6], [2, 6], [1, 6], [0, 6],
-  [0, 7], [0, 8],
-];
-
-/** As 52 casas da pista, na ordem do jogo. */
-export const PISTA: readonly Ponto[] = CORES.flatMap((_, q) =>
-  QUARTO.map(([linha, coluna]) => girar({ x: coluna - 7, z: linha - 7 }, q)),
-);
-
-/** Centro da base vermelha e distância dos encaixes até ele. */
-export const CENTRO_DA_BASE: Ponto = { x: -4.5, z: -4.5 };
-export const ENCAIXE = 1.35;
-
-export function centroDaBase(cor: Cor): Ponto {
-  return girar(CENTRO_DA_BASE, CORES.indexOf(cor));
+/** Parábola de `de` até `para`, `altura` acima da reta no meio do caminho. */
+export function pontoDoArco(de: Vector3, para: Vector3, altura: number, t: number): Vector3 {
+  const p = new Vector3().lerpVectors(de, para, t);
+  p.y += 4 * altura * t * (1 - t);
+  return p;
 }
 
-export function lugarDoPeao(cor: Cor, progresso: number, peao: number): Ponto {
-  const quartos = CORES.indexOf(cor);
-  if (progresso === BASE) {
-    return girar(
-      { x: CENTRO_DA_BASE.x + (peao % 2 ? ENCAIXE : -ENCAIXE), z: CENTRO_DA_BASE.z + (peao < 2 ? -ENCAIXE : ENCAIXE) },
-      quartos,
-    );
-  }
-  if (progresso <= ULTIMA_DA_PISTA) return { ...PISTA[casaDaPista(cor, progresso)!]! };
-  if (progresso < CENTRO) return girar({ x: progresso - 57, z: 0 }, quartos);
-  return girar(NO_CENTRO[peao]!, quartos);
+/** Ids das casas na ordem em que a lava as cobre. */
+export const ORDEM_DA_LAVA: readonly number[] = [...CASAS].sort((a, b) => a.avanco - b.avanco || a.id - b.id).map((c) => c.id);
+
+export function casasCobertas(lava: number): number {
+  return lava < 0 ? 0 : ORDEM_DA_LAVA.filter((id) => CASAS[id]!.avanco <= lava + 1e-9).length;
 }
 
-/** Posição e tamanho de todos os peões (mesma ordem de `estado.jogadores`). */
-export function arrumarPeoes(estado: EstadoJogo): Lugar[][] {
-  const lugares = estado.jogadores.map((j) =>
-    j.peoes.map((p, i): Lugar => ({ ...lugarDoPeao(j.cor, p, i), escala: p === CENTRO ? ESCALA_NO_CENTRO : 1 })),
-  );
-  const casas = new Map<string, Lugar[]>();
-  estado.jogadores.forEach((j, a) =>
-    j.peoes.forEach((p, i) => {
-      if (p === BASE || p === CENTRO) return;
-      const lugar = lugares[a]![i]!;
-      const chave = `${lugar.x},${lugar.z}`;
-      casas.set(chave, [...(casas.get(chave) ?? []), lugar]);
-    }),
-  );
-  // Vários peões na mesma casa: encolhem e se espalham numa grade.
-  for (const grupo of casas.values()) {
-    if (grupo.length < 2) continue;
-    const colunas = grupo.length <= 4 ? 2 : grupo.length <= 9 ? 3 : 4;
-    const linhas = Math.ceil(grupo.length / colunas);
-    const passo = 1.04 / colunas;
-    const escala = Math.min(0.68, passo / (2 * RAIO_DO_PEAO));
-    grupo.forEach((lugar, k) => {
-      lugar.x += ((k % colunas) - (colunas - 1) / 2) * passo;
-      lugar.z += (Math.floor(k / colunas) - (linhas - 1) / 2) * passo;
-      lugar.escala = escala;
-    });
-  }
-  return lugares;
+/**
+ * Estilingue: o tiro sai no sentido contrário ao arrasto, medido no chão;
+ * a força vem do tamanho do arrasto na tela, para a perspectiva não distorcer.
+ */
+export function miraDoEstilingue(
+  inicio: { x: number; z: number },
+  atual: { x: number; z: number },
+  arrasto: number,
+  maximo: number,
+): Mira {
+  const dx = inicio.x - atual.x;
+  const dz = inicio.z - atual.z;
+  if (arrasto <= 0 || (dx === 0 && dz === 0)) return { angulo: 0, forca: 0 };
+  const graus = Math.round((Math.atan2(dz, dx) * 180) / Math.PI);
+  return { angulo: (graus + 360) % 360, forca: Math.min(100, Math.round((arrasto / maximo) * 100)) };
+}
+
+const CHAO = new Plane(new Vector3(0, 1, 0), 0);
+const raio = new Raycaster();
+
+/** Arrasto em px do canvas convertido em mira, com a câmera como está. */
+export function miraNaTela(camera: PerspectiveCamera, tela: Tamanho, inicio: Ponto, atual: Ponto): Mira {
+  const noChao = (p: Ponto) => {
+    raio.setFromCamera(new Vector2((p.x / tela.largura) * 2 - 1, 1 - (p.y / tela.altura) * 2), camera);
+    return raio.ray.intersectPlane(CHAO, new Vector3()) ?? new Vector3();
+  };
+  const arrasto = Math.hypot(atual.x - inicio.x, atual.y - inicio.y);
+  return miraDoEstilingue(noChao(inicio), noChao(atual), arrasto, 0.3 * Math.min(tela.largura, tela.altura));
 }
 
 /** Direção de cada face no dado parado sem rotação (faces opostas somam 7). */
