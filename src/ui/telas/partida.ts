@@ -1,15 +1,16 @@
-import { AJUDAS, CORES, urlDaPartida, type Ajudas, type Cor, type Estilo, type Modo, type Nivel } from '../../shared/config';
+import { AJUDAS, CORES, urlDaPartida, type Ajudas, type Aparencia, type Cor, type Estilo, type Modo, type Nivel } from '../../shared/config';
 import { lerPartida } from '../../shared/retomada';
+import { abrirEditorDeBoneco } from '../componentes/editor-boneco';
 import { escolhaDeMusica } from '../componentes/escolha-musica';
 import { interruptor, segmentos } from '../componentes/controles';
 import { abrirDialogo, confirmar } from '../componentes/dialogo';
 import { MAX_NOME } from '../armazenamento';
-import { guardarMontagem, jogadoresSalvos, montagemSalva, type Tela } from '../contexto';
+import { guardarJogadores, guardarMontagem, jogadoresSalvos, montagemSalva, type Tela } from '../contexto';
 import { NOME_COR, SIMBOLO_COR } from '../cores';
 import { desenho, h } from '../dom';
 import { exploradorSVG, ICONES } from '../desenhos';
 import {
-  AVATAR_CONVIDADO, AVATAR_MAQUINA, comEstilo, comModo, contar, distribuirAssentos, estiloDe, limparNome, montarConfig, regrasDoModo,
+  aparenciasDoRascunho, AVATAR_CONVIDADO, AVATAR_MAQUINA, comEstilo, comModo, contar, distribuirAssentos, estiloDe, limparNome, montarConfig, regrasDoModo,
   type Assento, type Rascunho,
 } from '../partida-config';
 import { moldura } from './moldura';
@@ -106,6 +107,8 @@ export function telaPartida(): Tela {
           if (outra) {
             novos[outra] = atual;
             [nomes[cor], nomes[outra]] = [nomes[outra], nomes[cor]];
+            const roupas = (r.aparencias ??= {});
+            [roupas[cor], roupas[outra]] = [roupas[outra], roupas[cor]];
           }
           dialogo.close();
           mudar(novos);
@@ -147,7 +150,33 @@ export function telaPartida(): Tela {
     if (bottom > window.innerHeight * 0.4 || top < 0) window.scrollBy(0, top - Math.min(80, window.innerHeight * 0.15));
   }
 
-  function lugar(cor: Cor): HTMLElement {
+  /** Cadastrado guarda o boneco no cadastro; quem só digita o nome, no lugar. */
+  function vestir(cor: Cor): void {
+    const assento = r.assentos[cor];
+    const jogador = assento.tipo === 'humano' ? jogadores.find((j) => j.id === assento.jogadorId) : undefined;
+    abrirEditorDeBoneco(cor, aparenciasDoRascunho(r, jogadores)[cor], (aparencia) => {
+      if (jogador) {
+        jogador.aparencia = aparencia;
+        guardarJogadores(jogadores);
+      } else {
+        (r.aparencias ??= {})[cor] = aparencia;
+      }
+      pintar();
+      document.querySelector<HTMLElement>(`[data-foco="${cor}-boneco"]`)?.focus();
+    });
+  }
+
+  /** Só o boneco de pessoa abre o editor; o do robô e o do lugar vazio são figura. */
+  function boneco(cor: Cor, aparencia: Aparencia): HTMLElement {
+    const figura = desenho(exploradorSVG(cor, aparencia), 'desenho mini-explorador');
+    if (r.assentos[cor].tipo !== 'humano') return figura;
+    return h('button', {
+      type: 'button', class: 'boneco-botao', 'aria-label': `Mudar o boneco, ${NOME_COR[cor].toLowerCase()}`, 'data-foco': `${cor}-boneco`,
+      onclick: () => vestir(cor),
+    }, figura, desenho(ICONES.editar, 'desenho lapis'));
+  }
+
+  function lugar(cor: Cor, aparencia: Aparencia): HTMLElement {
     const assento = r.assentos[cor];
     const nome = NOME_COR[cor];
     const tipo = segmentos<Assento['tipo']>(
@@ -187,7 +216,7 @@ export function telaPartida(): Tela {
     }
 
     return h('section', { class: `lugar-cartao cor-${cor} ${assento.tipo}`, 'aria-label': nome, 'data-cor': cor },
-      h('header', {}, desenho(exploradorSVG(cor), 'desenho mini-explorador'), h('h3', {}, h('span', { class: 'simbolo', 'aria-hidden': 'true' }, SIMBOLO_COR[cor]), ` ${nome}`), tipo),
+      h('header', {}, boneco(cor, aparencia), h('h3', {}, h('span', { class: 'simbolo', 'aria-hidden': 'true' }, SIMBOLO_COR[cor]), ` ${nome}`), tipo),
       detalhe,
     );
   }
@@ -198,7 +227,8 @@ export function telaPartida(): Tela {
       passo('Pessoas', humanos, 1, 4, (v) => mudar(distribuirAssentos(v, Math.min(maquinas, 4 - v), [], r.assentos))),
       passo('Robôs', maquinas, humanos === 1 ? 1 : 0, 4 - humanos, (v) => mudar(distribuirAssentos(humanos, v, [], r.assentos))),
     );
-    lugares.replaceChildren(...CORES.map(lugar));
+    const roupas = aparenciasDoRascunho(r, jogadores);
+    lugares.replaceChildren(...CORES.map((cor) => lugar(cor, roupas[cor])));
     const montagem = montarConfig(r, jogadores);
     erro.textContent = montagem.ok ? '' : montagem.erros.join(' ');
     comecar.disabled = !montagem.ok;

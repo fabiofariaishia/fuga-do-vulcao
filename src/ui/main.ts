@@ -22,7 +22,10 @@ const app = document.getElementById('app')!;
 let atual: Tela | undefined;
 
 function navegar(): void {
-  document.querySelectorAll('dialog').forEach((d) => d.remove());
+  document.querySelectorAll('dialog').forEach((d) => {
+    d.close();
+    d.remove();
+  });
   atual?.destruir?.();
   atual = (ROTAS[window.location.hash] ?? telaInicio)();
   app.replaceChildren(atual.el);
