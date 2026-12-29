@@ -1,5 +1,5 @@
 /** Leitura e validação do `?config=`: a URL é entrada não confiável. */
-import { CORES, REGRAS_PADRAO, type ConfigPartida, type Cor, type Nivel, type Participante, type Regras } from '../shared/config';
+import { AJUDAS, CORES, REGRAS_PADRAO, type ConfigPartida, type Ajudas, type Cor, type Nivel, type Participante, type Regras } from '../shared/config';
 
 export interface ConfigLida {
   config: ConfigPartida;
@@ -23,7 +23,7 @@ function configPadrao(): ConfigPartida {
         ? { cor, nome: 'Jogador', avatar: '🙂', tipo: 'humano' }
         : { cor, nome: NOMES_DAS_CORES[cor], avatar: '🤖', tipo: 'maquina', nivel: 'medio' },
     ),
-    regras: { ...REGRAS_PADRAO.classico },
+    regras: { ...REGRAS_PADRAO.aventura },
   };
 }
 
@@ -50,13 +50,13 @@ function lerParticipante(v: unknown): Participante | null {
 }
 
 function lerRegras(v: unknown): Regras | null {
-  if (!ehObjeto(v) || (v.modo !== 'classico' && v.modo !== 'rapido')) return null;
-  const padrao = REGRAS_PADRAO[v.modo];
-  const opcao = (chave: 'sairComUm' | 'bloqueio' | 'bonus') => {
+  if (!ehObjeto(v) || (v.modo !== 'aventura' && v.modo !== 'rapido')) return null;
+  const regras: Regras = { ...REGRAS_PADRAO[v.modo] };
+  for (const chave of Object.keys(AJUDAS.familia) as (keyof Ajudas)[]) {
     const valor = v[chave];
-    return typeof valor === 'boolean' ? valor : padrao[chave];
-  };
-  return { modo: v.modo, sairComUm: opcao('sairComUm'), bloqueio: opcao('bloqueio'), bonus: opcao('bonus') };
+    if (typeof valor === 'boolean') regras[chave] = valor;
+  }
+  return regras;
 }
 
 export function validarConfig(v: unknown): ConfigPartida | null {

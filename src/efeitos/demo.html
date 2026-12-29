@@ -14,10 +14,16 @@
   <div id="botoes"></div>
   <script type="module">
     import { criarEfeitos } from './index.ts';
+    import { receita } from './receitas.ts';
+    import { criarSaida, tocarCamadas } from './sintese.ts';
 
     // só para audição em desenvolvimento (npm run dev -> /src/efeitos/demo.html)
     const efeitos = criarEfeitos();
-    const humano = { humano: true };
+    let audio, saida;
+    const contexto = () => {
+      if (!audio) saida = criarSaida((audio = new AudioContext()));
+      return audio;
+    };
     const cor = 'vermelho';
     const botao = (rotulo, tocar) => {
       const b = document.createElement('button');
@@ -25,24 +31,12 @@
       b.onclick = tocar;
       document.getElementById('botoes').append(b);
     };
-    const dado = (duracaoMs) => () => efeitos.evento({ tipo: 'rolou', cor, valor: 6 }, { humano: true, duracaoMs });
-    const moveu = (de, para) => ({ tipo: 'moveu', cor, peao: 0, de, para, caminho: [para] });
-
-    botao('Dado (normal)', dado(850));
-    botao('Dado (lento)', dado(1275));
-    botao('Dado (rápido)', dado(382));
-    botao('Andar 6 casas', () => {
-      efeitos.evento(moveu(0, 6), humano);
-      for (let i = 0; i < 6; i++) setTimeout(() => efeitos.passo(), i * 170);
-    });
-    botao('Saída da base', () => efeitos.evento(moveu(-1, 0), humano));
-    botao('Captura', () => efeitos.evento({ tipo: 'capturou', cor, vitima: 'verde', peao: 0, de: 3 }, humano));
-    botao('Casa segura', () => efeitos.evento(moveu(5, 8), humano));
-    botao('Chegada ao centro', () => efeitos.evento({ tipo: 'chegou', cor, peao: 0 }, humano));
+    const nomes = ['dado', 'passo', 'carta', 'catapulta', 'cipo', 'buraco', 'areia', 'macaco', 'escudo', 'banana', 'mira',
+      'lancamento', 'assobio', 'explosao', 'terremoto', 'vento', 'lava', 'troca', 'bom', 'eliminado', 'suaVez', 'toque', 'vitoria'];
+    for (const nome of nomes) botao(nome, () => tocarCamadas(contexto(), saida, receita(nome), () => {}));
+    botao('Bola de fogo (inteira)', () =>
+      efeitos.evento({ tipo: 'bolaDeFogo', cor, angulo: 0, forca: 50, impacto: { x: 0, z: 0 }, atingidos: [] }, { humano: true }));
     botao('Sua vez', () => efeitos.suaVez());
-    botao('Terceiro 6', () => efeitos.evento({ tipo: 'terceiroSeis', cor }, humano));
-    botao('Toque de botão', () => efeitos.toque());
-    botao('Vitória', () => efeitos.evento({ tipo: 'venceu', cor }, humano));
   </script>
 </body>
 </html>

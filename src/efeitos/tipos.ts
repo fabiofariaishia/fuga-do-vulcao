@@ -1,4 +1,4 @@
-/** Contratos dos efeitos (Item 4 do plano 001). */
+/** Contratos dos efeitos. */
 import type { Evento } from '../engine/tipos';
 
 export type Impacto = 'leve' | 'media' | 'forte';
@@ -18,6 +18,8 @@ export interface Efeitos {
   /** Uma chamada por casa percorrida na animação. */
   passo(): void;
   toque(): void;
+  /** Elástico da mira esticando, com a força de 0 a 100. */
+  mira(forca: number): void;
   /** A vez é de uma pessoa: o motor não emite evento para isso. Não chamar para a máquina. */
   suaVez(): void;
   suspender(): void;

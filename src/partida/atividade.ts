@@ -19,3 +19,17 @@ export function pausarAoOcultar(
   doc.addEventListener('visibilitychange', conferir);
   conferir();
 }
+
+/** Junta os motivos de pausa (janela aberta, página oculta): só volta quando todos acabam. */
+export function criarPausador(alvo: { pausar(): void; continuar(): void }) {
+  const motivos = new Set<string>();
+  return {
+    pausar(motivo: string): void {
+      if (!motivos.size) alvo.pausar();
+      motivos.add(motivo);
+    },
+    continuar(motivo: string): void {
+      if (motivos.delete(motivo) && !motivos.size) alvo.continuar();
+    },
+  };
+}

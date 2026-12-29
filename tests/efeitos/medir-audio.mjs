@@ -5,7 +5,7 @@
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-const servidor = await createServer({ server: { port: 0 }, logLevel: 'error' });
+const servidor = await createServer({ server: { port: 5313, strictPort: true }, optimizeDeps: { entries: [] }, logLevel: 'error' });
 await servidor.listen();
 const navegador = await chromium.launch({ channel: 'chrome' });
 let falhas = [];
@@ -61,15 +61,15 @@ try {
 
     const casos = [
       ['dado 850 ms', 'dado', 850], ['dado 1275 ms', 'dado', 1275], ['dado 382 ms', 'dado', 382],
-      ['passo (1a casa)', 'passo', 0], ['passo (13a casa)', 'passo', 12], ['saida', 'saida'],
-      ['captura', 'captura'], ['casaSegura', 'casaSegura'], ['chegada', 'chegada'], ['suaVez', 'suaVez'],
-      ['terceiroSeis', 'terceiroSeis'], ['toque', 'toque'], ['vitoria', 'vitoria'],
+      ['passo (1a casa)', 'passo', 0], ['passo (13a casa)', 'passo', 12], ['mira fraca', 'mira', 0], ['mira forte', 'mira', 100],
+      ...['carta', 'catapulta', 'cipo', 'buraco', 'areia', 'macaco', 'escudo', 'banana', 'lancamento', 'assobio',
+        'explosao', 'terremoto', 'vento', 'lava', 'troca', 'bom', 'eliminado', 'suaVez', 'toque', 'vitoria'].map((n) => [n, n]),
     ];
     const resultado = [];
     for (const [rotulo, nome, p] of casos) resultado.push(await medir(rotulo, [receita(nome, p)]));
     // pior caso: o limite de vozes todo ocupado pelos sons mais cheios, no mesmo instante
     resultado.push(await medir('pior caso: 6x vitoria', Array(6).fill(receita('vitoria'))));
-    resultado.push(await medir('pior caso: 6x captura', Array(6).fill(receita('captura'))));
+    resultado.push(await medir('pior caso: 6x terremoto', Array(6).fill(receita('terremoto'))));
     return resultado;
   });
 

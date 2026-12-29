@@ -71,6 +71,8 @@ export interface EstadoJogo {
   valorEscolhido: number | null;
   dados: number[];
   rodada: number;
+  /** Rodada em que a lava começa a subir, para o aviso na tela. */
+  rodadaDaLava?: number;
   /** Avanço (0 a 1) até onde a lava cobriu; -1 = vulcão calmo. */
   lava: number;
   /** Casas que desmoronaram: viraram buraco. */

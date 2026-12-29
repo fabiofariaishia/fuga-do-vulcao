@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pausarAoOcultar } from '../../src/partida/atividade';
+import { criarPausador, pausarAoOcultar } from '../../src/partida/atividade';
 
 function montar(oculta = false) {
   const log: string[] = [];
@@ -33,5 +33,19 @@ describe('pausarAoOcultar', () => {
 
   it('página que já abre oculta começa pausada', () => {
     expect(montar(true).log).toEqual(['cena pausa', 'som suspende']);
+  });
+});
+
+describe('criarPausador', () => {
+  it('só volta quando nenhum motivo de pausa resta', () => {
+    const log: string[] = [];
+    const p = criarPausador({ pausar: () => log.push('pausa'), continuar: () => log.push('continua') });
+    p.pausar('janela');
+    p.pausar('oculta');
+    p.continuar('oculta');
+    expect(log).toEqual(['pausa']);
+    p.continuar('janela');
+    p.continuar('janela');
+    expect(log).toEqual(['pausa', 'continua']);
   });
 });

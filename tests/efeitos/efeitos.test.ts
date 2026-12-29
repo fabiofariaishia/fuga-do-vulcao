@@ -16,10 +16,15 @@ function montar(estado = 'running') {
 
 const HUMANO = { humano: true };
 const MAQUINA = { humano: false };
-const rolou: Evento = { tipo: 'rolou', cor: 'vermelho', valor: 3 };
-const capturou: Evento = { tipo: 'capturou', cor: 'vermelho', vitima: 'verde', peao: 0, de: 3 };
+const rolou: Evento = { tipo: 'rolou', cor: 'vermelho', valores: [3] };
 const venceu: Evento = { tipo: 'venceu', cor: 'vermelho' };
-const moveu = (de: number, para: number): Evento => ({ tipo: 'moveu', cor: 'vermelho', peao: 0, de, para, caminho: [para] });
+const macaco: Evento = { tipo: 'perdeuCarta', cor: 'vermelho', carta: 'botas', para: 'verde' };
+const bola = (atingidos: ('verde')[]): Evento => ({
+  tipo: 'bolaDeFogo', cor: 'vermelho', angulo: 0, forca: 50, impacto: { x: 0, z: 0 }, atingidos,
+});
+const moveu = (motivo: 'dado' | 'catapulta' | 'cipo' | 'buraco' | 'banana' | 'ima' | 'redemoinho'): Evento => ({
+  tipo: 'moveu', cor: 'vermelho', de: 1, para: 4, caminho: [4], andando: motivo === 'dado', motivo,
+});
 
 /** Primeira frequência de cada oscilador tocado. */
 const frequencias = (c: ContextoFalso) =>
@@ -59,7 +64,7 @@ describe('contexto de áudio', () => {
     efeitos.toque();
     efeitos.passo();
     efeitos.suaVez();
-    for (const e of [rolou, moveu(-1, 0), capturou, venceu]) efeitos.evento(e, HUMANO);
+    for (const e of [rolou, moveu('catapulta'), bola(['verde']), venceu]) efeitos.evento(e, HUMANO);
     efeitos.retomar();
     expect(criarContexto).not.toHaveBeenCalled();
     expect(contexto.nos).toHaveLength(0);
@@ -111,16 +116,41 @@ describe('vozes e nós', () => {
 
 describe('o que cada evento toca', () => {
   it.each([
-    ['saída da base', moveu(-1, 0), 'saida'],
-    ['chegada em casa segura', moveu(5, 8), 'casaSegura'],
-    ['captura', capturou, 'captura'],
-    ['chegada ao centro', { tipo: 'chegou', cor: 'vermelho', peao: 0 }, 'chegada'],
-    ['terceiro 6', { tipo: 'terceiroSeis', cor: 'vermelho' }, 'terceiroSeis'],
+    ['ganhar carta', { tipo: 'ganhouCarta', cor: 'vermelho', carta: 'botas' }, 'carta'],
+    ['usar carta', { tipo: 'usouCarta', cor: 'vermelho', carta: 'botas' }, 'carta'],
+    ['catapulta', moveu('catapulta'), 'catapulta'],
+    ['cipó', moveu('cipo'), 'cipo'],
+    ['buraco', moveu('buraco'), 'buraco'],
+    ['chão que desmorona', { tipo: 'desmoronou', casa: 27 }, 'buraco'],
+    ['areia movediça', { tipo: 'ficouPreso', cor: 'vermelho' }, 'areia'],
+    ['macaco', macaco, 'macaco'],
+    ['escudo ganho', { tipo: 'ganhouEscudo', cor: 'vermelho' }, 'escudo'],
+    ['defesa', { tipo: 'defendeu', cor: 'vermelho', com: 'nemVem' }, 'escudo'],
+    ['escorregão na banana', { tipo: 'banana', casa: 4, posta: false }, 'banana'],
+    ['troca', moveu('redemoinho'), 'troca'],
+    ['terremoto', { tipo: 'eventoGeral', evento: 'terremoto' }, 'terremoto'],
+    ['vento', { tipo: 'eventoGeral', evento: 'vento' }, 'vento'],
+    ['lava subindo', { tipo: 'lavaSubiu', de: -1, para: 0 }, 'lava'],
     ['vitória', venceu, 'vitoria'],
   ] as const)('%s', (_rotulo, evento, som) => {
     const { efeitos, contexto } = montar();
     efeitos.evento(evento as Evento, MAQUINA);
+    expect(contexto.fontes).toHaveLength(receita(som).length);
     expect(frequencias(contexto)).toEqual(tons(som));
+  });
+
+  it('a bola de fogo soa em lançamento, assobio e explosão', () => {
+    const { efeitos, contexto } = montar();
+    efeitos.evento(bola([]), MAQUINA);
+    expect(frequencias(contexto)).toEqual([...tons('lancamento'), ...tons('assobio'), ...tons('explosao')]);
+    const inicios = contexto.fontes.map((f) => f.inicio!);
+    expect(Math.max(...inicios)).toBeGreaterThan(0.7);
+  });
+
+  it('a mira esticando soa com a força', () => {
+    const { efeitos, contexto } = montar();
+    efeitos.mira(80);
+    expect(frequencias(contexto)).toEqual(tons('mira', 80));
   });
 
   it('o dado usa a duração recebida', () => {
@@ -131,13 +161,14 @@ describe('o que cada evento toca', () => {
   });
 
   it.each([
-    moveu(3, 6),
-    { tipo: 'semJogada', cor: 'vermelho' },
+    moveu('dado'),
     { tipo: 'passouVez', cor: 'vermelho' },
-    { tipo: 'jogaDeNovo', cor: 'vermelho', motivo: 'seis' },
+    { tipo: 'novaRodada', rodada: 2 },
+    { tipo: 'banana', casa: 3, posta: true },
   ] as Evento[])('evento sem som próprio: %o', (evento) => {
     const { efeitos, criarContexto, vibrar } = montar();
     efeitos.evento(evento, HUMANO);
+    // a casca colocada é uma carta usada: o som da carta já veio antes
     expect(criarContexto).not.toHaveBeenCalled();
     expect(vibrar).not.toHaveBeenCalled();
   });
@@ -163,16 +194,16 @@ describe('o que cada evento toca', () => {
 });
 
 describe('vibração', () => {
-  it('captura vibra média e vitória vibra forte', () => {
+  it('ser atingido vibra média e vitória vibra forte; errar não vibra', () => {
     const { efeitos, vibrar } = montar();
-    efeitos.evento(capturou, HUMANO);
+    efeitos.evento(bola([]), HUMANO);
+    efeitos.evento(bola(['verde']), HUMANO);
     efeitos.evento(venceu, HUMANO);
     expect(vibrar.mock.calls).toEqual([['media'], ['forte']]);
   });
 
   it('a máquina não vibra o aparelho', () => {
     const { efeitos, vibrar } = montar();
-    efeitos.evento(capturou, MAQUINA);
     efeitos.evento(venceu, MAQUINA);
     expect(vibrar).not.toHaveBeenCalled();
   });
@@ -189,10 +220,10 @@ describe('vibração', () => {
     const vibrate = vi.fn(() => { throw new Error('bloqueado'); });
     vi.stubGlobal('navigator', { vibrate });
     const efeitos = criarEfeitos({ criarContexto: () => new ContextoFalso() as unknown as AudioContext });
-    expect(() => efeitos.evento(capturou, HUMANO)).not.toThrow();
+    expect(() => efeitos.evento(venceu, HUMANO)).not.toThrow();
     expect(vibrate).toHaveBeenCalledTimes(1);
     vi.stubGlobal('navigator', {});
-    expect(() => efeitos.evento(capturou, HUMANO)).not.toThrow();
+    expect(() => efeitos.evento(venceu, HUMANO)).not.toThrow();
     vi.unstubAllGlobals();
   });
 });
@@ -237,8 +268,8 @@ describe('falhas nunca interrompem a partida', () => {
     contexto.terminar();
     const antes = contexto.nos.length;
     contexto.createBiquadFilter = () => { throw new Error('falhou'); };
-    // captura e dado começam a montar os nós e só então precisam do filtro
-    expect(() => efeitos.evento(capturou, MAQUINA)).not.toThrow();
+    // a bola de fogo e o dado começam a montar os nós e só então precisam do filtro
+    expect(() => efeitos.evento(bola([]), MAQUINA)).not.toThrow();
     expect(() => efeitos.evento(rolou, MAQUINA)).not.toThrow();
     expect(contexto.nos.slice(antes).filter((n) => !n.solto)).toEqual([]);
   });

@@ -20,3 +20,12 @@ describe('aplicarAjustes', () => {
     expect(efeitos.definir).toHaveBeenCalledWith(ajustes);
   });
 });
+
+describe('aplicarAjustes com música', () => {
+  it('leva os ajustes também à música', () => {
+    vi.stubGlobal('document', { documentElement: { dataset: {} } });
+    const musica = { definir: vi.fn() };
+    aplicarAjustes(AJUSTES_PADRAO, { cena: { definirRitmo: vi.fn() }, efeitos: { definir: vi.fn() }, musica });
+    expect(musica.definir).toHaveBeenCalledWith(AJUSTES_PADRAO);
+  });
+});

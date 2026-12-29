@@ -1,6 +1,5 @@
 /** Sons e vibração. Falha de áudio nunca interrompe a partida. */
 import { ganhoDosEfeitos } from '../musica/volume';
-import { BASE, casaDaPista, casaSegura } from '../engine/tabuleiro';
 import type { Evento } from '../engine/tipos';
 import { receita, type Camada, type NomeDoSom } from './receitas';
 import { criarSaida, tocarCamadas, VOLUME_MESTRE, type Voz } from './sintese';
@@ -20,26 +19,54 @@ const vibrarNoNavegador: Vibrar = (impacto) => {
 // no toque, o navegador só libera o áudio no `pointerup`; no mouse, já no `pointerdown`
 const GESTOS = ['pointerdown', 'pointerup', 'keydown'];
 
+const atrasar = (camadas: Camada[], segundos: number) => camadas.map((c) => ({ ...c, inicio: c.inicio + segundos }));
+
 function somDoEvento(evento: Evento): NomeDoSom | null {
   switch (evento.tipo) {
     case 'rolou':
       return 'dado';
-    case 'moveu': {
-      if (evento.de === BASE) return 'saida';
-      const casa = casaDaPista(evento.cor, evento.para);
-      return casa !== null && casaSegura(casa) ? 'casaSegura' : null;
-    }
-    case 'capturou':
-      return 'captura';
-    case 'chegou':
-      return 'chegada';
-    case 'terceiroSeis':
-      return 'terceiroSeis';
+    case 'moveu':
+      if (evento.motivo === 'catapulta' || evento.motivo === 'cipo' || evento.motivo === 'buraco') return evento.motivo;
+      return evento.motivo === 'troca' || evento.motivo === 'redemoinho' || evento.motivo === 'ima' ? 'troca' : null;
+    case 'desmoronou':
+      return 'buraco';
+    case 'ganhouCarta':
+    case 'usouCarta':
+      return 'carta';
+    case 'perdeuCarta':
+      return evento.para ? 'macaco' : 'carta';
+    case 'ganhouEscudo':
+    case 'defendeu':
+      return 'escudo';
+    case 'ficouPreso':
+    case 'continuaPreso':
+      return 'areia';
+    case 'soltou':
+    case 'jogaDeNovo':
+    case 'ganhouDadoDourado':
+      return 'bom';
+    case 'banana':
+      // pôr a casca já soa como carta usada
+      return evento.posta ? null : 'banana';
+    case 'eventoGeral':
+      return { terremoto: 'terremoto', vento: 'vento', chuvaDeCartas: 'carta', erupcao: 'lava' }[evento.evento] as NomeDoSom;
+    case 'lavaSubiu':
+      return 'lava';
+    case 'eliminado':
+      return 'eliminado';
     case 'venceu':
       return 'vitoria';
     default:
       return null;
   }
+}
+
+function camadasDoEvento(evento: Evento, duracaoMs?: number): Camada[] | null {
+  if (evento.tipo === 'bolaDeFogo') {
+    return [...receita('lancamento'), ...atrasar(receita('assobio'), 0.1), ...atrasar(receita('explosao'), 0.8)];
+  }
+  const som = somDoEvento(evento);
+  return som && receita(som, som === 'dado' ? duracaoMs : undefined);
 }
 
 export function criarEfeitos(opcoes: OpcoesEfeitos = {}): Efeitos {
@@ -118,12 +145,16 @@ export function criarEfeitos(opcoes: OpcoesEfeitos = {}): Efeitos {
       if (!ajustes.som) calar();
     },
     evento(evento, { humano, duracaoMs }) {
+      // o passo recomeça grave a cada lançamento ou movimento
       if (evento.tipo === 'rolou' || evento.tipo === 'moveu') casa = 0;
-      const som = somDoEvento(evento);
-      if (som) tocar(() => receita(som, som === 'dado' ? duracaoMs : undefined));
+      const camadas = camadasDoEvento(evento, duracaoMs);
+      if (camadas) tocar(() => camadas);
       if (!humano) return;
-      if (evento.tipo === 'capturou') tremer('media');
+      if (evento.tipo === 'bolaDeFogo' && evento.atingidos.length) tremer('media');
       else if (evento.tipo === 'venceu') tremer('forte');
+    },
+    mira(forca) {
+      tocar(() => receita('mira', forca));
     },
     passo() {
       const atual = casa++;

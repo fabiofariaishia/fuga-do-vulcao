@@ -1,171 +1,197 @@
 import { describe, expect, it } from 'vitest';
-import { criarPartida } from '../../src/engine/motor';
-import type { EstadoJogo, Jogada } from '../../src/engine/tipos';
-import { Partida } from '../../src/partida/partida';
-import { REGRAS_PADRAO, type Participante } from '../../src/shared/config';
-import { encenarJogada } from '../../src/scene/roteiro';
+import type { Acao, EstadoJogo } from '../../src/engine/tipos';
+import { estadoBase, FIM, montar } from './apoio';
 
-const participantes: Participante[] = [
-  { cor: 'vermelho', nome: 'Marina', avatar: '', tipo: 'humano' },
-  { cor: 'amarelo', nome: 'Robô', avatar: '', tipo: 'maquina', nivel: 'medio' },
-];
+const cartaBotas = (e: EstadoJogo): Acao[] => (e.fase === 'jogar' ? [{ tipo: 'rolar' }, { tipo: 'usarCarta', indice: 0 }] : []);
 
-/** Joga uma partida inteira com cena, HUD e efeitos falsos, registrando a ordem das chamadas. */
-async function partidaInteira(semente: number, quem = participantes, ambiguas = 0, estreia = false) {
-  const log: string[] = [];
-  const salvos: EstadoJogo[] = [];
-  let partida: Partida;
-  const cena = {
-    duracaoDoDado: 850,
-    levarDado: async () => {},
-    rolarDado: async (v: number) => void log.push(`cena rola ${v}`),
-    animarJogada: async (eventos: Parameters<typeof encenarJogada>[0], _e: EstadoJogo, aviso: Parameters<typeof encenarJogada>[2]) => {
-      log.push('cena anima');
-      await encenarJogada(eventos, { caminhar: async (m, pousou) => m.caminho.forEach(pousou), capturar: async () => {}, chegar: () => {} }, aviso);
-    },
-    comemorar: async () => void log.push('cena comemora'),
-    esperar: async () => {},
-    destacar: (_c: unknown, jogadas: Jogada[]) => {
-      escolhida = jogadas[0]!;
-      queueMicrotask(() => partida.tocar(0, 0));
-    },
-    apagarDestaques: () => {},
-    vistaPadrao: async () => void log.push('vista padrão'),
-    escolherNoPonto: () => {
-      if (ambiguas-- <= 0) return { jogada: escolhida };
-      queueMicrotask(() => log.push(`toque devolveu ${partida.tocar(0, 0)}`));
-      return { ambiguo: [escolhida, escolhida] };
-    },
-    aproximar: () => void log.push('aproxima'),
-    tocouNoDado: () => true,
-  };
-  let escolhida: Jogada;
-  const hud = {
-    botaoDado: { disabled: true },
-    atualizar: () => {},
-    dado: () => {},
-    mensagem: (texto: string) => {
-      log.push(`msg ${texto}`);
-      if (texto.includes('toque no dado')) queueMicrotask(() => partida.lancar());
-    },
-  };
-  const efeitos = {
-    evento: (e: { tipo: string; cor: string }, c: { humano: boolean; duracaoMs?: number }) =>
-      log.push(`som ${e.tipo} ${c.humano ? 'humano' : 'maquina'}${c.duracaoMs ? ` ${c.duracaoMs}` : ''}`),
-    passo: () => log.push('passo'),
-    toque: () => log.push('toque'),
-    suaVez: () => log.push('sua vez'),
-  };
-  const estado = criarPartida(['vermelho', 'amarelo'], REGRAS_PADRAO.rapido, semente);
-  let vencedor = '';
-  partida = new Partida(
-    estado,
-    quem,
-    cena as never,
-    hud as never,
-    efeitos as never,
-    (e) => {
-      salvos.push(e);
-      log.push('salvar');
-    },
-    (p) => (vencedor = p.cor),
-    estreia,
-  );
-  await partida.jogar();
-  return { log, salvos, vencedor };
-}
-
-describe('Partida: sons, salvamento e ordem', () => {
-  it('salva cada ação antes de animar, até o fim', async () => {
-    const { log, salvos, vencedor } = await partidaInteira(3);
-    expect(vencedor).not.toBe('');
-    expect(salvos.at(-1)!.fase).toBe('fim');
-    const marcos = log.filter((l) => l === 'salvar' || l === 'cena anima' || l.startsWith('cena rola'));
-    expect(marcos.length).toBeGreaterThan(20);
-    marcos.forEach((m, i) => {
-      if (m !== 'salvar') expect(marcos[i - 1]).toBe('salvar');
+describe('Partida: fase jogar', () => {
+  it('a pessoa lança pelo botão: salva, rola o dado e só então encena o resto', async () => {
+    const p = montar({
+      passos: [{
+        ...FIM,
+        eventos: [{ tipo: 'rolou', cor: 'vermelho', valores: [4, 2] }, { tipo: 'venceu', cor: 'vermelho' }],
+      }],
     });
+    await p.assentar();
+    expect(p.pedido()).toMatchObject({ tipo: 'jogar' });
+    p.partida.lancarDado();
+    await p.fim;
+    expect(p.acoes).toEqual([{ tipo: 'rolar' }]);
+    const marcos = p.log.filter((l) => /^(salvar|rola|encena)/.test(l));
+    expect(marcos).toEqual(['salvar', 'rola 4,2', 'encena venceu']);
+    expect(p.salvos.at(-1)!.fase).toBe('fim');
+    expect(p.vencedor()).toBe('vermelho');
+    expect(p.sons.filter((s) => s === 'venceu')).toHaveLength(1);
   });
 
-  it('o som do dado sai antes da rolagem, com a duração da animação', async () => {
-    const { log } = await partidaInteira(3);
-    const rolagens = log.flatMap((l, i) => (l.startsWith('cena rola') ? [i] : []));
-    expect(rolagens.length).toBeGreaterThan(0);
-    for (const i of rolagens) expect(log[i - 1]).toMatch(/^som rolou (humano|maquina) 850$/);
+  it('tocar no dado também lança; fora dele, nada', async () => {
+    const p = montar();
+    await p.assentar();
+    expect(p.partida.tocar(9, 9)).toBe(false);
+    expect(p.partida.tocar(1, 1)).toBe(true);
+    await p.fim;
+    expect(p.acoes).toEqual([{ tipo: 'rolar' }]);
   });
 
-  it('avisa "sua vez" só quando a vez passa para uma pessoa', async () => {
-    const { log, salvos } = await partidaInteira(3);
-    let passagens = 1; // a primeira vez já é de uma pessoa
-    for (let i = 1; i < salvos.length; i++) {
-      if (salvos[i]!.fase !== 'fim' && salvos[i]!.vez === 0 && salvos[i - 1]!.vez !== 0) passagens++;
-    }
-    expect(log.filter((l) => l === 'sua vez')).toHaveLength(passagens);
+  it('carta sem alvo só é usada depois de confirmar', async () => {
+    const p = montar({
+      inicial: estadoBase({}, ['botas', 'nemVem']),
+      legais: cartaBotas,
+      passos: [{ estado: { usouCarta: true } }, FIM],
+    });
+    await p.assentar();
+    expect(p.pedido()).toMatchObject({ cartas: [{ indice: 0, usavel: true }, { indice: 1, usavel: false }] });
+    p.partida.tocarCarta(0);
+    await p.assentar();
+    expect(p.acoes).toEqual([]);
+    expect(p.pedido()).toMatchObject({ escolhida: 0 });
+    p.partida.usarCarta();
+    await p.assentar();
+    expect(p.acoes).toEqual([{ tipo: 'usarCarta', indice: 0 }]);
   });
 
-  it('um toque por lançamento da pessoa e nenhum pela máquina', async () => {
-    const { log } = await partidaInteira(3);
-    const humanos = log.filter((l) => l.startsWith('som rolou humano')).length;
-    expect(humanos).toBeGreaterThan(0);
-    expect(log.filter((l) => l === 'toque')).toHaveLength(humanos);
+  it('carta com alvo: destaca quem pode e aceita o toque no explorador', async () => {
+    const p = montar({
+      inicial: estadoBase({}, ['ima']),
+      legais: () => [{ tipo: 'rolar' }, { tipo: 'usarCarta', indice: 0, alvo: 'amarelo' }],
+    });
+    await p.assentar();
+    p.partida.tocarCarta(0);
+    expect(p.destaques().jogadores).toEqual(['amarelo']);
+    p.partida.escolherAlvo('verde'); // não pode
+    expect(p.partida.tocar(2, 0)).toBe(true);
+    await p.fim;
+    expect(p.acoes).toEqual([{ tipo: 'usarCarta', indice: 0, alvo: 'amarelo' }]);
+    expect(p.destaques().jogadores).toEqual([]);
   });
 
-  it('a vitória soa uma vez, depois da última animação e junto da comemoração', async () => {
-    const { log } = await partidaInteira(3);
-    const i = log.findIndex((l) => l.startsWith('som venceu'));
-    expect(log.filter((l) => l.startsWith('som venceu'))).toHaveLength(1);
-    expect(i).toBeGreaterThan(log.lastIndexOf('cena anima'));
-    expect(log[i + 1]).toBe('cena comemora');
-  });
-
-  it('o som dos três 6 sai junto da mensagem', async () => {
-    let achou = 0;
-    for (let semente = 1; semente < 30 && !achou; semente++) {
-      const { log } = await partidaInteira(semente);
-      log.forEach((l, i) => {
-        if (!l.startsWith('som terceiroSeis')) return;
-        achou++;
-        expect(log[i - 1]).toBe('msg Três 6 seguidos: perdeu a vez');
-      });
-    }
-    expect(achou).toBeGreaterThan(0);
+  it('dado escolhido: oferece os valores; tocar na carta outra vez desiste', async () => {
+    const p = montar({
+      inicial: estadoBase({}, ['dadoEscolhido']),
+      legais: () => [1, 2, 3, 4, 5, 6].map((valor) => ({ tipo: 'usarCarta', indice: 0, valor }) as Acao),
+    });
+    await p.assentar();
+    p.partida.tocarCarta(0);
+    expect(p.pedido()).toMatchObject({ escolhida: 0, valores: [1, 2, 3, 4, 5, 6] });
+    p.partida.tocarCarta(0);
+    expect(p.pedido()).toMatchObject({ escolhida: null, valores: [] });
+    p.partida.tocarCarta(0);
+    p.partida.escolherValor(5);
+    await p.fim;
+    expect(p.acoes).toEqual([{ tipo: 'usarCarta', indice: 0, valor: 5 }]);
   });
 });
 
-describe('Partida: zoom', () => {
-  it('toque ambíguo aproxima, não move e pede outro toque', async () => {
-    const { log, vencedor } = await partidaInteira(3, participantes, 1);
-    const i = log.indexOf('aproxima');
-    expect(i).toBeGreaterThan(-1);
-    expect(log[i + 1]).toBe('msg Peões muito juntos: toque de novo no que quer mover');
-    expect(log[i + 2]).toBe('toque devolveu true');
-    expect(log[i + 3]).toBe('salvar');
-    expect(vencedor).not.toBe('');
-  });
+describe('Partida: fase caminho', () => {
+  const legais = (): Acao[] => [{ tipo: 'caminho', casa: 15 }, { tipo: 'caminho', casa: 60 }];
 
-  it('com uma só pessoa o zoom é preservado entre as jogadas', async () => {
-    const { log } = await partidaInteira(3);
-    expect(log).not.toContain('vista padrão');
-  });
-
-  it('quando a vez passa a outra pessoa, a vista volta ao padrão', async () => {
-    const duas = participantes.map((p) => ({ ...p, tipo: 'humano' as const }));
-    const { log } = await partidaInteira(3, duas);
-    expect(log.filter((l) => l === 'vista padrão').length).toBeGreaterThan(5);
-    expect(log.indexOf('vista padrão')).toBeGreaterThan(log.indexOf('salvar'));
+  it('destaca as opções, diz qual é o atalho e espera o toque numa delas', async () => {
+    const p = montar({ inicial: estadoBase({ fase: 'caminho' }), legais });
+    await p.assentar();
+    expect(p.destaques().casas).toEqual([15, 60]);
+    expect(p.pedido()).toEqual({ tipo: 'caminho', opcoes: [{ casa: 15, curto: false }, { casa: 60, curto: true }] });
+    expect(p.partida.tocar(7, 0)).toBe(false);
+    expect(p.partida.tocar(60, 0)).toBe(true);
+    await p.fim;
+    expect(p.acoes).toEqual([{ tipo: 'caminho', casa: 60 }]);
+    expect(p.destaques().casas).toEqual([]);
   });
 });
 
-describe('Partida: quem começa', () => {
-  it('na partida nova anuncia uma vez, antes da primeira jogada', async () => {
-    const { log } = await partidaInteira(3, participantes, 0, true);
-    const anuncios = log.filter((l) => l === 'msg Marina começa!');
-    expect(anuncios).toHaveLength(1);
-    expect(log.indexOf('msg Marina começa!')).toBeLessThan(log.indexOf('salvar'));
+describe('Partida: mira', () => {
+  const inicial = () => estadoBase({ fase: 'mirar' });
+
+  it('retomada na mira entra na mira; arrastar ajusta e só o botão lança', async () => {
+    const p = montar({ inicial: inicial() });
+    await p.assentar();
+    expect(p.log).toContain('entra na mira vermelho true');
+    expect(p.partida.mirando).toBe(true);
+    p.partida.arrastarMira({ x: 0, y: 0 }, { x: 90, y: 70 });
+    await p.assentar();
+    expect(p.pedido()).toEqual({ tipo: 'mirar', mira: { angulo: 90, forca: 70 } });
+    expect(p.acoes).toEqual([]);
+    p.partida.lancarBola();
+    await p.fim;
+    expect(p.acoes).toEqual([{ tipo: 'lancar', angulo: 90, forca: 70 }]);
+    expect(p.log.indexOf('sai da mira')).toBeLessThan(p.log.findIndex((l) => l.startsWith('encena')));
+    expect(p.partida.mirando).toBe(false);
   });
 
-  it('ao retomar não anuncia', async () => {
-    const { log } = await partidaInteira(3);
-    expect(log.some((l) => l.endsWith('começa!'))).toBe(false);
+  it('girar dá a volta e a força fica entre 0 e 100, sempre inteiras', async () => {
+    const p = montar({ inicial: inicial() });
+    await p.assentar();
+    p.partida.girarMira(-5);
+    p.partida.definirForca(130.4);
+    p.partida.lancarBola();
+    await p.fim;
+    expect(p.acoes).toEqual([{ tipo: 'lancar', angulo: 355, forca: 100 }]);
+  });
+
+  it('a força muda o som de esticar só quando muda o bastante', async () => {
+    const p = montar({ inicial: inicial() });
+    await p.assentar();
+    p.partida.definirForca(52);
+    p.partida.definirForca(70);
+    p.partida.definirForca(71);
+    expect(p.sons.filter((s) => s.startsWith('mira'))).toEqual(['mira 70']);
+  });
+
+  it('o robô mostra a mira antes de lançar', async () => {
+    const p = montar({ inicial: estadoBase({ fase: 'mirar', vez: 1 }), robo: () => ({ tipo: 'lancar', angulo: 30, forca: 40 }) });
+    await p.fim;
+    const marcos = p.log.filter((l) => /^(entra|mira|salvar|sai)/.test(l));
+    expect(marcos).toEqual(['entra na mira amarelo true', 'mira 30 40', 'salvar', 'sai da mira']);
+    expect(p.pedidos.filter(Boolean)).toEqual([]);
+  });
+});
+
+describe('Partida: robô, rede e avisos', () => {
+  it('na vez do robô os comandos da tela não valem', async () => {
+    const p = montar({ inicial: estadoBase({ vez: 1 }) });
+    p.partida.lancarDado();
+    await p.fim;
+    expect(p.acoes).toEqual([{ tipo: 'rolar' }]);
+    expect(p.sons).not.toContain('toque');
+  });
+
+  it('jogador remoto: espera a ação de fora, inclusive a que chega antes da hora', async () => {
+    const p = montar({ opcoes: { remotos: ['vermelho'] }, passos: [{ estado: {} }, FIM] });
+    await p.assentar();
+    p.partida.lancarDado();
+    await p.assentar();
+    expect(p.acoes).toEqual([]);
+    expect(p.pedidos.filter(Boolean)).toEqual([]);
+    p.partida.receber({ tipo: 'rolar' });
+    p.partida.receber({ tipo: 'rolar' });
+    await p.fim;
+    expect(p.acoes).toHaveLength(2);
+  });
+
+  it('ação recusada pelo motor é ignorada e a vez continua esperando', async () => {
+    const p = montar({ opcoes: { remotos: ['vermelho'] } });
+    await p.assentar();
+    p.partida.receber({ tipo: 'caminho', casa: 999 });
+    await p.assentar();
+    expect(p.salvos).toEqual([]);
+    p.partida.receber({ tipo: 'rolar' });
+    await p.fim;
+    expect(p.salvos).toHaveLength(1);
+  });
+
+  it('explica o que aconteceu no instante do evento', async () => {
+    const p = montar({ passos: [{ ...FIM, eventos: [{ tipo: 'caiu', cor: 'vermelho', casa: 9, efeito: 'buraco' }] }] });
+    await p.assentar();
+    p.partida.lancarDado();
+    await p.fim;
+    expect(p.faixas.filter(Boolean)).toEqual(['Buraco']);
+    expect(p.sons).toContain('caiu');
+  });
+
+  it('avisa quem começa só na partida nova e toca "sua vez" para a pessoa', async () => {
+    const p = montar({ opcoes: { anunciar: true } });
+    await p.assentar();
+    expect(p.log).toContain('msg Marina começa!');
+    expect(p.log[0]).toBe('posicionar');
+    expect(p.sons).toEqual(['suaVez']);
   });
 });

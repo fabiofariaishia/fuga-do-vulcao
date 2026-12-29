@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { avisoDaLava, posicoes } from '../../src/partida/placar';
+import { explicar } from '../../src/partida/faixa';
+import { estadoBase } from './apoio';
+
+const com = (casas: number[], extra: object[] = []) => {
+  const base = estadoBase();
+  const cores = ['vermelho', 'verde', 'amarelo', 'azul'] as const;
+  return { ...base, jogadores: casas.map((casa, i) => ({ ...base.jogadores[0]!, cor: cores[i]!, casa, ...extra[i] })) };
+};
+
+describe('posições na corrida', () => {
+  it('pela distância andada, com empate dividindo o lugar e eliminado no fim', () => {
+    const p = posicoes(com([10, 30, 10, 50], [{}, {}, {}, { eliminado: true }]));
+    expect(Object.fromEntries(p)).toEqual({ verde: 1, vermelho: 2, amarelo: 2, azul: 4 });
+  });
+
+  it('casa do atalho vale pelo avanço, não pelo número', () => {
+    // 60 é a primeira casa do atalho (entre a 14 e a 22)
+    expect(posicoes(com([60, 30])).get('verde')).toBe(1);
+  });
+
+  it('quem venceu é o primeiro', () => {
+    expect(posicoes({ ...com([59, 59]), vencedor: 'verde' }).get('verde')).toBe(1);
+    expect(posicoes({ ...com([59, 59]), vencedor: 'verde' }).get('vermelho')).toBe(2);
+  });
+});
+
+describe('aviso da lava', () => {
+  it.each([
+    [{ rodada: 1, rodadaDaLava: 3 }, 'O vulcão acorda em 2 rodadas'],
+    [{ rodada: 2, rodadaDaLava: 3 }, 'O vulcão acorda em 1 rodada'],
+    [{ rodada: 3, rodadaDaLava: 3 }, 'O vulcão vai acordar!'],
+    [{ lava: 0.1, rodadaDaLava: 3, rodada: 5 }, 'A lava está subindo!'],
+    [{}, ''],
+  ])('%o', (mudancas, texto) => {
+    expect(avisoDaLava(estadoBase(mudancas))).toBe(texto);
+  });
+});
+
+describe('faixa de explicação', () => {
+  const nome = (cor: string) => (cor === 'vermelho' ? 'Marina' : 'Robô');
+
+  it('casa, carta e evento vêm do catálogo', () => {
+    expect(explicar({ tipo: 'caiu', cor: 'vermelho', casa: 9, efeito: 'buraco' }, nome)?.titulo).toBe('Buraco');
+    expect(explicar({ tipo: 'ganhouCarta', cor: 'vermelho', carta: 'botas' }, nome)?.titulo).toBe('Marina ganhou: Botas');
+    expect(explicar({ tipo: 'usouCarta', cor: 'amarelo', carta: 'ima', alvo: 'vermelho' }, nome)?.titulo).toBe('Robô usou: Ímã');
+    expect(explicar({ tipo: 'eventoGeral', evento: 'terremoto' }, nome)?.titulo).toBe('Terremoto');
+  });
+
+  it('bola de fogo diz quem foi atingido', () => {
+    const bola = { tipo: 'bolaDeFogo', cor: 'vermelho', angulo: 0, forca: 0, impacto: { x: 0, z: 0 } } as const;
+    expect(explicar({ ...bola, atingidos: ['amarelo'] }, nome)?.texto).toBe('Acertou: Robô!');
+    expect(explicar({ ...bola, atingidos: [] }, nome)?.texto).toBe('Não acertou ninguém.');
+  });
+
+  it('o que não precisa de explicação não abre faixa', () => {
+    expect(explicar({ tipo: 'passouVez', cor: 'vermelho' }, nome)).toBeNull();
+    expect(explicar({ tipo: 'caiu', cor: 'vermelho', casa: 1, efeito: 'comum' }, nome)).toBeNull();
+  });
+});
