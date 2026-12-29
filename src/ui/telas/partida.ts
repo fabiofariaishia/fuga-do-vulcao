@@ -1,29 +1,44 @@
-import { CORES, urlDaPartida, type Cor, type Modo, type Nivel } from '../../shared/config';
+import { AJUDAS, CORES, urlDaPartida, type Ajudas, type Cor, type Estilo, type Modo, type Nivel } from '../../shared/config';
 import { lerPartida } from '../../shared/retomada';
+import { escolhaDeMusica } from '../componentes/escolha-musica';
 import { interruptor, segmentos } from '../componentes/controles';
 import { abrirDialogo, confirmar } from '../componentes/dialogo';
 import { MAX_NOME } from '../armazenamento';
 import { guardarMontagem, jogadoresSalvos, montagemSalva, type Tela } from '../contexto';
 import { NOME_COR, SIMBOLO_COR } from '../cores';
 import { desenho, h } from '../dom';
-import { ICONES, peaoSVG } from '../desenhos';
+import { exploradorSVG, ICONES } from '../desenhos';
 import {
-  AVATAR_CONVIDADO, AVATAR_MAQUINA, contar, distribuirAssentos, limparNome, montarConfig, regrasDoModo, type Assento, type Rascunho,
+  AVATAR_CONVIDADO, AVATAR_MAQUINA, comEstilo, comModo, contar, distribuirAssentos, estiloDe, limparNome, montarConfig, regrasDoModo,
+  type Assento, type Rascunho,
 } from '../partida-config';
 import { moldura } from './moldura';
 
 /** Fica na memória para quem vai e volta entre as telas. */
 let rascunho: Rascunho | undefined;
 
-const RESUMO_MODO: Record<Modo, string> = {
-  classico: 'Todos começam na base. A partida completa.',
-  rapido: 'Começa com 2 peões na saída. Vence quem levar 2 ao centro.',
+const MODOS: ReadonlyArray<readonly [Modo, string, string]> = [
+  ['aventura', 'Aventura', 'De 10 a 15 minutos.'],
+  ['rapido', 'Rápido', 'Uns 5 minutos.'],
+];
+const ESTILOS: Record<Estilo, [nome: string, resumo: string]> = {
+  criancas: ['Crianças', 'Todas as ajudas e castigos leves.'],
+  familia: ['Família', 'Ajudas ligadas e castigos normais.'],
+  desafio: ['Desafio', 'Sem ajudas. A lava elimina!'],
 };
+const AJUDAS_NA_TELA: ReadonlyArray<readonly [keyof Ajudas, string, string]> = [
+  ['cartasParaQuemEstaAtras', 'Força para quem está atrás', 'Quem está atrás ganha cartas melhores.'],
+  ['protecaoDepoisDoAtaque', 'Proteção depois do ataque', 'Quem foi atacado fica a salvo até jogar.'],
+  ['castigosLeves', 'Castigos leves', 'Volta no máximo 4 casas e solta antes da areia.'],
+  ['ninguemSai', 'Ninguém sai do jogo', 'A lava empurra para a frente, sem eliminar.'],
+  ['miraAssistida', 'Mira assistida', 'Mostra onde a bola de fogo vai cair.'],
+  ['chegadaLivre', 'Chegada livre', 'Passar do barco também vence.'],
+];
 
 export function telaPartida(): Tela {
   const jogadores = jogadoresSalvos();
   if (!rascunho) {
-    rascunho = montagemSalva(jogadores) ?? { assentos: distribuirAssentos(1, 3, []), regras: regrasDoModo('classico'), nomes: {} };
+    rascunho = montagemSalva(jogadores) ?? { assentos: distribuirAssentos(1, 3, jogadores), regras: regrasDoModo('aventura'), nomes: {} };
   } else {
     // Quem foi excluído vira convidado.
     for (const cor of CORES) {
@@ -39,9 +54,10 @@ export function telaPartida(): Tela {
 
   const contagem = h('div', { class: 'contagem' });
   const lugares = h('div', { class: 'lugares' });
-  const opcionais = h('div', { class: 'opcionais' });
+  const estilos = h('div', { class: 'estilos' });
   const erro = h('p', { class: 'erro', role: 'alert' });
-  const comecar = h('button', { type: 'button', class: 'botao verde grande', onclick: iniciar }, desenho(ICONES.jogar), 'Começar partida');
+  const comecar = h('button', { type: 'button', class: 'botao lava grande', onclick: iniciar }, desenho(ICONES.jogar), 'Começar partida');
+  const musica = escolhaDeMusica();
 
   function iniciar(): void {
     const montagem = montarConfig(r, jogadores);
@@ -171,7 +187,7 @@ export function telaPartida(): Tela {
     }
 
     return h('section', { class: `lugar-cartao cor-${cor} ${assento.tipo}`, 'aria-label': nome, 'data-cor': cor },
-      h('header', {}, desenho(peaoSVG(cor), 'desenho mini-peao'), h('h3', {}, h('span', { class: 'simbolo', 'aria-hidden': 'true' }, SIMBOLO_COR[cor]), ` ${nome}`), tipo),
+      h('header', {}, desenho(exploradorSVG(cor), 'desenho mini-explorador'), h('h3', {}, h('span', { class: 'simbolo', 'aria-hidden': 'true' }, SIMBOLO_COR[cor]), ` ${nome}`), tipo),
       detalhe,
     );
   }
@@ -182,32 +198,48 @@ export function telaPartida(): Tela {
       passo('Pessoas', humanos, 1, 4, (v) => mudar(distribuirAssentos(v, Math.min(maquinas, 4 - v), [], r.assentos))),
       passo('Robôs', maquinas, humanos === 1 ? 1 : 0, 4 - humanos, (v) => mudar(distribuirAssentos(humanos, v, [], r.assentos))),
     );
-    // Na ordem visual do tabuleiro: em cima vermelho e verde, embaixo azul e amarelo.
-    lugares.replaceChildren(...(['vermelho', 'verde', 'azul', 'amarelo'] as const).map(lugar));
+    lugares.replaceChildren(...CORES.map(lugar));
     const montagem = montarConfig(r, jogadores);
     erro.textContent = montagem.ok ? '' : montagem.erros.join(' ');
     comecar.disabled = !montagem.ok;
   }
 
-  function pintarRegras(): void {
-    opcionais.replaceChildren(
-      interruptor('Sair também com 1', 'O 1 e o 6 tiram peão da base.', r.regras.sairComUm, (v) => (r.regras.sairComUm = v)),
-      interruptor('Bloqueio', 'Dois peões iguais juntos fecham a passagem.', r.regras.bloqueio, (v) => (r.regras.bloqueio = v)),
-      interruptor('Bônus', 'Capturar ou chegar dá nova jogada.', r.regras.bonus, (v) => (r.regras.bonus = v)),
+  function pintarEstilo(): void {
+    const estilo = estiloDe(r.regras);
+    const grupo = segmentos<Estilo>('Estilo de jogo', (Object.keys(AJUDAS) as Estilo[]).map((e) => [e, ESTILOS[e][0]] as const),
+      estilo as Estilo, (novo) => {
+        r.regras = comEstilo(r.regras, novo);
+        pintarEstilo();
+      });
+    estilos.replaceChildren(
+      grupo,
+      h('p', { class: 'resumo', role: 'status' }, estilo ? ESTILOS[estilo][1] : h('b', {}, 'Personalizado')),
+      h('button', { type: 'button', class: 'botao personalizar', onclick: personalizar }, desenho(ICONES.ajustes), 'Personalizar'),
     );
   }
 
+  function personalizar(): void {
+    const pronto = h('button', { type: 'button', class: 'botao verde' }, 'Pronto');
+    const dialogo = abrirDialogo('Ajudas',
+      h('div', { class: 'ajudas' }, ...AJUDAS_NA_TELA.map(([chave, titulo, explicacao]) =>
+        interruptor(titulo, explicacao, r.regras[chave], (v) => {
+          r.regras = { ...r.regras, [chave]: v };
+          pintarEstilo();
+        }))),
+      h('div', { class: 'acoes' }, pronto),
+    );
+    pronto.addEventListener('click', () => dialogo.close());
+  }
+
   const modos = h('div', { class: 'modos', role: 'radiogroup', 'aria-label': 'Modo de jogo' });
-  for (const [modo, nome] of [['classico', 'Clássico'], ['rapido', 'Rápido']] as const) {
+  for (const [modo, nome, resumo] of MODOS) {
     modos.append(h('button', {
       type: 'button', role: 'radio', 'data-modo': modo, 'aria-checked': String(r.regras.modo === modo),
       onclick: () => {
-        if (r.regras.modo === modo) return;
-        r.regras = regrasDoModo(modo);
+        r.regras = comModo(r.regras, modo);
         for (const b of modos.children) b.setAttribute('aria-checked', String(b.getAttribute('data-modo') === modo));
-        pintarRegras();
       },
-    }, h('b', {}, nome), h('small', {}, RESUMO_MODO[modo])));
+    }, h('b', {}, nome), h('small', {}, resumo)));
   }
 
   const contraRobos = h('button', {
@@ -216,17 +248,21 @@ export function telaPartida(): Tela {
   }, 'Eu contra 3 robôs');
 
   pintar();
-  pintarRegras();
+  pintarEstilo();
 
   return {
     el: moldura('partida', 'Nova partida',
       h('div', { class: 'corpo' },
         h('section', { class: 'painel quem-painel' }, h('h2', {}, 'Quem joga?'), contraRobos, contagem),
         lugares,
-        h('section', { class: 'painel modo-painel' }, h('h2', {}, 'Modo'), modos),
-        h('section', { class: 'painel regras-painel' }, h('h2', {}, 'Regras opcionais'), opcionais),
+        h('div', { class: 'opcoes' },
+          h('section', { class: 'painel' }, h('h2', {}, 'Modo'), modos),
+          h('section', { class: 'painel estilo-painel' }, h('h2', {}, 'Estilo'), estilos),
+          h('section', { class: 'painel' }, h('h2', {}, 'Música'), musica.el),
+        ),
         h('footer', { class: 'rodape', onmousedown: (e: Event) => e.preventDefault() }, erro, comecar),
       ),
     ),
+    destruir: musica.destruir,
   };
 }

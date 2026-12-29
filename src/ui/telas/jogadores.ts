@@ -4,7 +4,7 @@ import { abrirDialogo, confirmar } from '../componentes/dialogo';
 import { guardarJogadores, jogadoresSalvos, type Tela } from '../contexto';
 import { NOME_COR, SIMBOLO_COR } from '../cores';
 import { desenho, h } from '../dom';
-import { ICONES, peaoSVG } from '../desenhos';
+import { exploradorSVG, ICONES } from '../desenhos';
 import { moldura } from './moldura';
 
 export const AVATARES = ['🦊', '🐼', '🐯', '🐸', '🦁', '🐵', '🐨', '🦄', '🐙', '🐧', '🐰', '🐶'];
@@ -58,6 +58,7 @@ export function telaJogadores(): Tela {
     const nome = h('input', { type: 'text', id: 'nome-jogador', maxlength: MAX_NOME, autocomplete: 'off', enterkeyhint: 'done', placeholder: 'Ex.: Ana' });
     nome.value = atual?.nome ?? '';
     const erro = h('p', { class: 'erro', role: 'alert' });
+    nome.addEventListener('input', () => (erro.textContent = ''));
 
     const escolha = <T extends string>(classe: string, rotulo: string, valores: readonly T[], marcado: T, pintarItem: (v: T) => (Node | string)[], nomeItem: (v: T) => string, aoEscolher: (v: T) => void) => {
       const grupo = h('div', { class: classe, role: 'radiogroup', 'aria-label': rotulo });
@@ -82,7 +83,7 @@ export function telaJogadores(): Tela {
       h('span', { class: 'campo' }, 'Avatar'),
       escolha('avatares', 'Avatar', AVATARES, avatar, (a) => [a], (a) => `Avatar ${a}`, (a) => (avatar = a)),
       h('span', { class: 'campo' }, 'Cor preferida'),
-      escolha('paleta', 'Cor preferida', CORES, cor, (c) => [desenho(peaoSVG(c)), h('span', {}, NOME_COR[c])], (c) => NOME_COR[c], (c) => (cor = c)),
+      escolha('paleta', 'Cor preferida', CORES, cor, (c) => [desenho(exploradorSVG(c)), h('span', {}, NOME_COR[c])], (c) => NOME_COR[c], (c) => (cor = c)),
       h('div', { class: 'acoes' }, cancelar, h('button', { type: 'submit', class: 'botao verde' }, 'Salvar')),
     );
     const dialogo = abrirDialogo(atual ? 'Editar jogador' : 'Novo jogador', formulario);
