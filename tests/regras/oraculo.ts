@@ -144,15 +144,17 @@ class Jogada {
       }
       return;
     }
+    const todos = alcancados.length === this.ativos().length;
+    // Se a lava pega todos, o mais avançado vence e não é anunciado como eliminado.
+    const salvo = todos
+      ? alcancados.reduce((m, j) => (CASAS[j.casa]!.avanco > CASAS[m.casa]!.avanco ? j : m)) : null;
     for (const j of alcancados) {
       j.eliminado = true;
-      this.emitir({ tipo: 'eliminado', cor: j.cor });
+      if (j !== salvo) this.emitir({ tipo: 'eliminado', cor: j.cor });
     }
     const restam = this.ativos();
-    if (restam.length === 1) this.vencer(restam[0]!);
-    else if (restam.length === 0) {
-      this.vencer(alcancados.reduce((m, j) => (CASAS[j.casa]!.avanco > CASAS[m.casa]!.avanco ? j : m)));
-    }
+    if (salvo) this.vencer(salvo);
+    else if (restam.length === 1) this.vencer(restam[0]!);
   }
 
   // ----- cartas e defesas -----
@@ -292,7 +294,7 @@ class Jogada {
     }
     const tipo = tipoEm(this.e, casa);
     if (tipo === 'comum' || tipo === 'inicio' || efeitos >= MAXIMO_DE_EFEITOS) return;
-    this.emitir({ tipo: 'caiu', cor: j.cor, casa, efeito: tipo });
+    if (tipo !== 'desmorona') this.emitir({ tipo: 'caiu', cor: j.cor, casa, efeito: tipo });
     switch (tipo) {
       case 'catapulta':
       case 'cipo': {
@@ -340,13 +342,16 @@ class Jogada {
   private passarVez(): void {
     const de = this.atual;
     de.protegido = false;
-    this.emitir({ tipo: 'passouVez', cor: de.cor });
+    const anuncio: Evento = { tipo: 'passouVez', cor: de.cor };
+    this.emitir(anuncio);
     Object.assign(this.e, { usouCarta: false, valorEscolhido: null, fase: 'jogar', passosRestantes: 0 });
     while (!this.fim) {
       this.e.vez = (this.e.vez + 1) % this.e.jogadores.length;
       if (this.e.vez === 0) this.novaRodada();
-      if (!this.atual.eliminado) return;
+      if (!this.atual.eliminado) break;
     }
+    // Se o jogo acabou na virada, ninguém passa a vez.
+    if (this.fim) this.eventos.splice(this.eventos.indexOf(anuncio), 1);
   }
 
   private novaRodada(): void {
@@ -540,13 +545,14 @@ export function legais(estado: EstadoJogo): { obrigatorias: string[]; opcionais:
       for (const o of outros) {
         const barrada = estado.regras.protecaoDepoisDoAtaque && o.protegido
           && (carta === 'ima' || CASAS[j.casa]!.avanco < CASAS[o.casa]!.avanco);
-        // Sem efeito (ou quase): ímã em quem está no templo; troca com quem está na mesma casa.
-        const inutil = carta === 'ima' ? o.casa === 0 : o.casa === j.casa;
+        if (carta === 'troca' && o.casa === j.casa) continue;
+        // Sem efeito: ímã em quem está no templo.
+        const inutil = carta === 'ima' && o.casa === 0;
         por(`${carta} ${o.cor}`, !barrada && !inutil);
       }
     } else if (carta === 'botas') {
       por(carta, estado.regras.chegadaLivre || j.casa + 3 <= BARCO || j.casa >= TOTAL_PRINCIPAL);
-    } else if (carta === 'banana') por(carta, !estado.bananas.includes(j.casa) && j.casa !== 0);
+    } else if (carta === 'banana') { if (j.casa !== 0) por(carta, !estado.bananas.includes(j.casa)); }
     else if (carta === 'dadoDuplo') por(carta, !j.dadoDourado);
     else por(carta);
   }

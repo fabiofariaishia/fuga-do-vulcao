@@ -19,6 +19,7 @@ export function invariantes(estado: EstadoJogo): string[] {
     }
     if (j.casa === BARCO && !(fim && estado.vencedor === j.cor)) erros.push(`${j.cor} no barco sem ter vencido`);
   }
+  if (estado.bananas.includes(0)) erros.push('banana no templo');
   if (fim && !estado.jogadores.some((j) => j.cor === estado.vencedor)) erros.push('fim sem vencedor');
   if (!fim && estado.vencedor !== null) erros.push('vencedor antes do fim');
   if (!fim && estado.jogadores[estado.vez]?.eliminado !== false) erros.push(`vez de quem não joga (${estado.vez})`);

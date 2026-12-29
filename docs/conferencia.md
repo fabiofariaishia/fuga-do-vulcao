@@ -22,7 +22,6 @@
 - Areia: ao sair, anda o mesmo lançamento.
 - Carta "dado duplo": marca `dadoDourado`.
 - Escudo só é gasto quando haveria efeito (não no redemoinho do último, no macaco sem carta ou no templo).
-- Templo (casa 0): bola e ímã não fazem nada, nem gastam defesa nem dão proteção.
 - Empate de posição: está atrás quem tem o índice maior em `jogadores`.
 - `castigosLeves` na troca: vale para quem recuar, inclusive quem usou; o limite conta casas pela trilha de volta.
 - Lava: `LAVA.passo` casas de avanço por rodada, a partir do avanço 0.
@@ -32,19 +31,10 @@
 ## O que o comparador tolera
 
 - `semente`, `lancamentos` (só não pode diminuir), `dados` esvaziados, ordem das cartas na mão.
-- `moveu` sem andar com `caminho` contendo só o destino.
-- Sem `caiu` na casa que desmorona; `passouVez` livre quando o jogo acaba ou quem passou saiu; `eliminado` do vencedor livre.
-- Ordem dos jogadores girada (quem começa é livre).
-- Ações de pouco ou nenhum proveito podem ser listadas ou não: banana no templo ou onde já há banana, troca com quem está na mesma casa, ímã em quem está no templo, ataque barrado por proteção, botas que passam do barco, dado duplo com o dourado já ganho.
+- Se quem jogava saiu, `passouVez` é opcional.
+- Ações de pouco ou nenhum proveito podem ser listadas ou não: banana onde já há banana, ímã em quem está no templo, ataque barrado por proteção, botas que passam do barco, dado duplo com o dourado já ganho.
 
-## Em aberto (aguarda decisão)
-
-Troca (ou redemoinho) com `castigosLeves` quando o destino fica do outro lado de uma bifurcação, por exemplo quem está na casa 65 do atalho trocando com quem está na 37 da trilha principal.
-
-- Oráculo: compara o avanço com o da casa 4 passos atrás (35). Como a 37 está à frente da 35, vai para a 37.
-- Motor: conta a diferença de avanço x 59 (5 > 4) e manda para a 35, mais atrás do que a própria troca.
-
-A suíte padrão não chega a esse caso; a rodada funda (`SEMENTES=20`) falha nele em 3 combinações de ajudas.
+As decisões dos itens 10 a 14 do "Complemento" são exigidas, não toleradas.
 
 ## Não conferido
 

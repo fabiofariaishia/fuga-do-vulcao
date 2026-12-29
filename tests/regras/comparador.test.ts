@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BARCO } from '../../src/engine/trilha';
-import type { Acao, Resultado } from '../../src/engine/tipos';
+import { BARCO, CASAS } from '../../src/engine/trilha';
+import type { Acao, Evento, Resultado } from '../../src/engine/tipos';
 import { conferirPasso } from './comparador';
 import { casaDe, montar } from './montar';
 import { prever } from './oraculo';
@@ -50,18 +50,47 @@ describe('comparador', () => {
     expect(conferirPasso({ semente: 1, passo: 1 }, fim, acao, venceu)).toContain('venceu');
   });
 
-  it('tolera o que o contrato deixa em aberto', () => {
-    const r = certo();
-    // Voo direto: o caminho pode trazer só o destino. Na casa que desmorona, `caiu` é opcional.
-    for (const ev of r.eventos) if (ev.tipo === 'moveu' && ev.motivo === 'buraco') {
-      Object.assign(ev, { andando: false, caminho: [ev.para] });
-    }
-    expect(conferir(r)).toBeNull();
+  it('quem voa tem no caminho só o destino', () => {
+    const voar = (caminho?: number[]) => {
+      const r = certo();
+      for (const ev of r.eventos) if (ev.tipo === 'moveu' && ev.motivo === 'buraco') {
+        Object.assign(ev, { andando: false, caminho: caminho ?? [ev.para] });
+      }
+      return r;
+    };
+    expect(conferir(voar())).toBeNull();
+    expect(conferir(voar([buraco - 1, buraco - 2, buraco - 3, buraco - 4]))).toContain('caminho');
+  });
+
+  it('não aceita caiu na casa que desmorona', () => {
     const d = casaDe('desmorona', 1);
     const e = montar([{ casa: d - 1 }, {}]);
-    const sem = prever(e, acao, [{ tipo: 'rolou', cor: 'vermelho', valores: [1] }]);
-    sem.eventos = sem.eventos.filter((ev) => ev.tipo !== 'caiu');
-    expect(conferirPasso({ semente: 1, passo: 1 }, e, acao, sem)).toBeNull();
+    const r = prever(e, acao, [{ tipo: 'rolou', cor: 'vermelho', valores: [1] }]);
+    r.eventos = r.eventos.filter((ev) => ev.tipo !== 'caiu');
+    expect(conferirPasso({ semente: 1, passo: 1 }, e, acao, r)).toBeNull();
+    r.eventos.splice(2, 0, { tipo: 'caiu', cor: 'vermelho', casa: d, efeito: 'desmorona' });
+    expect(conferirPasso({ semente: 1, passo: 1 }, e, acao, r)).toContain('sobrou o evento caiu');
+  });
+
+  it('no fim não há passouVez nem eliminado do vencedor', () => {
+    // A lava pega os dois juntos na virada da rodada.
+    const e = montar([{ casa: 5 }, { casa: 3 }], { vez: 1, rodada: 30, lava: CASAS[5]!.avanco - 0.001 });
+    const rolou: Evento = { tipo: 'rolou', cor: 'verde', valores: [1] };
+    const limpo = () => {
+      const r = prever(e, acao, [rolou]);
+      r.eventos = r.eventos.filter((ev) => ev.tipo !== 'passouVez'
+        && !(ev.tipo === 'eliminado' && ev.cor === r.estado.vencedor));
+      return r;
+    };
+    const com = (extra: Evento) => {
+      const r = limpo();
+      r.eventos.splice(-1, 0, extra);
+      return conferirPasso({ semente: 1, passo: 1 }, e, acao, r);
+    };
+    expect(limpo().estado.fase).toBe('fim');
+    expect(conferirPasso({ semente: 1, passo: 1 }, e, acao, limpo())).toBeNull();
+    expect(com({ tipo: 'passouVez', cor: 'vermelho' })).toContain('sobrou o evento passouVez');
+    expect(com({ tipo: 'eliminado', cor: limpo().estado.vencedor! })).toContain('sobrou o evento eliminado');
   });
 
   it('transforma ação ilegal e sorteio ausente em divergência', () => {

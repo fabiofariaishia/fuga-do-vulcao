@@ -66,7 +66,7 @@ export function contar(total: Contagem, eventos: readonly Evento[]): void {
   const mais = (k: string) => { total[k] = (total[k] ?? 0) + 1; };
   for (const ev of eventos) {
     switch (ev.tipo) {
-      case 'caiu': if (ev.efeito !== 'desmorona') mais(`casa:${ev.efeito}`); break;
+      case 'caiu': mais(`casa:${ev.efeito}`); break;
       case 'desmoronou': mais('casa:desmorona'); break;
       case 'usouCarta': mais(`carta:${ev.carta}`); break;
       case 'eventoGeral': mais(`evento:${ev.evento}`); break;

@@ -215,11 +215,19 @@ describe('cartas e ataques', () => {
     expect(tipos(eventos)).toEqual(['usouCarta']);
   });
 
-  it('troca na mesma casa e banana no templo: o motor pode oferecer ou não', () => {
+  it('não há troca na mesma casa nem banana no templo', () => {
     const areia = casaDe('areiaMovedica');
     const preso = montar([{ casa: areia, preso: true, cartas: ['troca'] }, { casa: areia }]);
-    expect(legais(preso).opcionais).toContain('troca verde');
-    expect(legais(montar([{ casa: 0, cartas: ['banana'] }, {}])).opcionais).toContain('banana');
+    expect(() => usar(preso, 'verde')).toThrow(/ilegal/);
+    expect(() => usar(montar([{ casa: 0, cartas: ['banana'] }, {}]))).toThrow(/ilegal/);
+  });
+
+  it('o limite da troca nunca deixa pior do que o lugar da troca', () => {
+    // Do segundo atalho para a casa logo depois da bifurcação dele.
+    const bifurcacao = CASAS.filter((c) => c.proximas.length > 1)[1]!;
+    const noAtalho = CASAS[CASAS[bifurcacao.proximas[1]!]!.proximas[0]!]!.proximas[0]!;
+    const e = montar([{ casa: noAtalho, cartas: ['troca'] }, { casa: bifurcacao.id + 1 }], {}, { castigosLeves: true });
+    expect(casas(usar(e, 'verde').estado)).toEqual([bifurcacao.id + 1, noAtalho]);
   });
 
   it('lista as ações e recusa as de fora', () => {

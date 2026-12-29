@@ -36,17 +36,13 @@ function relevantes(eventos: readonly Evento[], antes: EstadoJogo, acao: Acao, e
   return eventos.filter((ev) => {
     switch (ev.tipo) {
       case 'perdeuVez': return false;
-      // Quando a lava pega todos juntos, anunciar o vencedor como eliminado é livre.
-      case 'eliminado': return ev.cor !== esperado.vencedor;
-      // Quem para nela não sofre nada: anunciar ou não a chegada é livre.
-      case 'caiu': return ev.efeito !== 'desmorona';
       case 'moveu': return ev.de !== ev.para;
       case 'soltou': return acao.tipo === 'rolar' && ev.cor === ator;
       case 'ganhouDadoDourado': return carta !== 'dadoDuplo';
       case 'usouCarta': return ev.carta !== 'nemVem';
       case 'perdeuCarta': return !(ev.carta === 'nemVem' && ev.para === null && defendidos.has(ev.cor));
-      // Quem saiu ou quando o jogo acaba, anunciar a passagem é livre.
-      case 'passouVez': return !esperado.jogadores[antes.vez]!.eliminado && esperado.fase !== 'fim';
+      // Se quem jogava saiu, anunciar a passagem é livre; no fim do jogo ela não existe.
+      case 'passouVez': return esperado.fase === 'fim' || !esperado.jogadores[antes.vez]!.eliminado;
       default: return true;
     }
   });
@@ -77,10 +73,12 @@ function diferencasDeEventos(esperados: Evento[], vieram: Evento[], acao: Acao):
     a.forEach((m, i) => {
       const outro = b[i]!;
       if (chave(m) !== chave(outro)) erros.push(`ordem dos movimentos de ${cor}: esperado ${chave(m)}, veio ${chave(outro)}`);
-      else if (POR_CASAS.includes(m.motivo)
-        && ![texto(m.caminho), texto([m.de, ...m.caminho]), ...(outro.andando ? [] : [texto([m.para])])]
-          .includes(texto(outro.caminho))) {
-        erros.push(`caminho de ${cor} (${m.motivo}): esperado ${texto(m.caminho)}, veio ${texto(outro.caminho)}`);
+      // Quem voa traz só o destino; quem anda, cada casa visitada.
+      else if (!outro.andando ? texto(outro.caminho) !== texto([m.para])
+        : POR_CASAS.includes(m.motivo)
+          && ![texto(m.caminho), texto([m.de, ...m.caminho])].includes(texto(outro.caminho))) {
+        const certo = outro.andando ? m.caminho : [m.para];
+        erros.push(`caminho de ${cor} (${m.motivo}): esperado ${texto(certo)}, veio ${texto(outro.caminho)}`);
       }
     });
   }
