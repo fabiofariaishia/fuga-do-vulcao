@@ -23,6 +23,14 @@ Condução da partida (`src/partida`), HUD, sons (`src/efeitos`), continuar part
 - O áudio é liberado no primeiro toque. Depois de "Jogar de novo" a música segue do mesmo ponto.
 - Sons sintetizados em `src/efeitos/receitas.ts`; audição em `/src/efeitos/demo.html` e medição com `node tests/efeitos/medir-audio.mjs`.
 
+## Aparência da HUD
+
+- Fonte Fredoka, a mesma dos menus (declarada em `src/shared/tokens.css`).
+- O botão do dado tem pelo menos 4,5:1 nas quatro cores: vermelho e azul usam fundo mais escuro; verde e amarelo, letra escura.
+- Cartões dos jogadores com o rosto do boneco escolhido, na cor dele, e o símbolo da cor no canto.
+- Áreas seguras por `--area-topo`, `--area-direita`, `--area-baixo` e `--area-esquerda` (`tokens.css`), usadas na partida e nas telas.
+- Com a letra do sistema em 1,3x nada é cortado nas quatro medidas: os nomes e a mão de cartas quebram linha.
+
 ## Conferir no navegador
 
 - `node scripts/jogar-completo.mjs rapido|aventura`: joga da tela inicial à vitória só com toques, veste um boneco, recarrega em cada fase e pede a revanche.

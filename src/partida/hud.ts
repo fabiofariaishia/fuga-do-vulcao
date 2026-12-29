@@ -2,6 +2,7 @@
 import type { EstadoJogo } from '../engine/tipos';
 import type { Cor, Participante } from '../shared/config';
 import { NOME_COR, SIMBOLO_COR } from '../ui/cores';
+import { exploradorSVG } from '../ui/desenhos';
 import { desenho, h } from '../ui/dom';
 import { CATALOGO_CARTAS, CATALOGO_CASAS } from '../ui/catalogo';
 import type { Faixa } from './faixa';
@@ -36,6 +37,8 @@ const obter = <T extends HTMLElement = HTMLElement>(id: string) => document.getE
 /** Pontos de cada face, como posições numa grade 3x3. */
 const FACES = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
 const GIRO = 4;
+/** Recorte do desenho do explorador que mostra rosto e chapéu. */
+const CAIXA_DO_ROSTO = '9 3 30 30';
 
 const face = (valor: number) =>
   h('span', { class: 'face' }, ...FACES[valor - 1]!.map((p) => h('span', { class: `pip p${p}` })));
@@ -134,7 +137,10 @@ export class Hud implements TelaDaPartida {
         ].filter(Boolean).join(', '),
       );
       cartao.replaceChildren(
-        h('span', { class: 'selo', 'aria-hidden': 'true' }, SIMBOLO_COR[j.cor]),
+        h('span', { class: 'selo rosto', 'aria-hidden': 'true' },
+          desenho(exploradorSVG(j.cor, p.aparencia, CAIXA_DO_ROSTO)),
+          h('span', { class: 'simbolo' }, SIMBOLO_COR[j.cor]),
+        ),
         h('span', { class: 'quem' },
           h('span', { class: 'nome' }, p.nome),
           h('span', { class: 'itens' },
@@ -207,7 +213,8 @@ export class Hud implements TelaDaPartida {
       h('span', {}, ligado ? 'Lançar o dado' : 'Aguarde'),
     );
     botao.disabled = !ligado;
-    if (this.estado) botao.style.setProperty('--cor', `var(--${this.estado.jogadores[this.estado.vez]!.cor})`);
+    // o CSS escolhe o fundo e a letra de cada cor, pelo contraste
+    if (this.estado) botao.dataset.cor = this.estado.jogadores[this.estado.vez]!.cor;
     return botao;
   }
 

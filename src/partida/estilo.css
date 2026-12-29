@@ -13,7 +13,7 @@ body {
   overflow: hidden;
   background: radial-gradient(circle at 50% 42%, var(--fundo-claro), var(--fundo) 75%);
   color: var(--papel);
-  font-family: ui-rounded, 'Nunito', 'Segoe UI', Roboto, system-ui, sans-serif;
+  font-family: var(--fonte);
   user-select: none;
 }
 button {
@@ -46,8 +46,7 @@ svg {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
-    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  padding: max(8px, var(--area-topo)) max(8px, var(--area-direita)) max(8px, var(--area-baixo)) max(8px, var(--area-esquerda));
   pointer-events: none;
 }
 #hud button,
@@ -182,10 +181,35 @@ svg {
 .nome {
   font-weight: 800;
   font-size: 15px;
-  line-height: 1.2;
-  white-space: nowrap;
+  line-height: 1.15;
+  /* nome comprido ou letra grande: quebra a linha em vez de cortar */
+  overflow-wrap: anywhere;
+}
+/* O rosto do boneco na cor de quem joga, com o símbolo da cor no canto. */
+.rosto {
+  position: relative;
+  width: 38px;
+  height: 38px;
+}
+.rosto .desenho {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+.rosto .simbolo {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cor);
+  box-shadow: 0 0 0 1.5px #fff;
+  font-size: 11px;
+  line-height: 1;
 }
 .itens {
   display: flex;
@@ -251,12 +275,14 @@ svg {
   gap: 8px;
   width: 100%;
 }
+.mao,
 .escolhas {
   flex-wrap: wrap;
 }
 .carta {
   flex: 1;
-  min-width: 0;
+  /* com a letra grande, a carta passa para a linha de baixo em vez de cortar o nome */
+  min-width: min-content;
   max-width: 130px;
   display: grid;
   justify-items: center;
@@ -299,6 +325,7 @@ svg {
 }
 .principal {
   background: var(--verde) !important;
+  color: var(--tinta) !important;
 }
 .principal.grande {
   flex: 1;
@@ -363,6 +390,24 @@ svg {
 .faces {
   display: flex;
   gap: 6px;
+}
+/* texto com pelo menos 4,5:1 sobre cada cor: fundo mais escuro ou letra escura */
+#lancar[data-cor='vermelho'] {
+  --cor: #c4252c;
+}
+#lancar[data-cor='azul'] {
+  --cor: #1b63c4;
+}
+#lancar[data-cor='verde'],
+#lancar[data-cor='amarelo'] {
+  color: var(--tinta);
+  text-shadow: none;
+}
+#lancar[data-cor='verde'] {
+  --cor: var(--verde);
+}
+#lancar[data-cor='amarelo'] {
+  --cor: var(--amarelo);
 }
 #lancar:disabled {
   opacity: 0.7;
@@ -525,6 +570,39 @@ svg {
   }
 }
 
+/* Telefone deitado: coluna apertada, que ainda precisa caber com a letra do sistema em 1,3x. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #hud #topo {
+    width: clamp(246px, 27vw, 280px);
+    gap: 4px;
+  }
+  #jogadores {
+    gap: 3px;
+  }
+  .jogador {
+    gap: 6px;
+    min-height: 0;
+    padding: 1px 6px 1px 3px;
+  }
+  .rosto {
+    width: 34px;
+    height: 34px;
+  }
+  .itens {
+    height: 18px;
+  }
+  .mini {
+    width: 18px;
+    height: 18px;
+  }
+  #lava {
+    line-height: 1.15;
+  }
+  #hud #painel {
+    width: clamp(250px, 27vw, 320px);
+  }
+}
+
 @keyframes chamar {
   50% {
     scale: 1.04;
@@ -547,7 +625,7 @@ svg {
 }
 .veu.baixo {
   align-items: end;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-bottom: max(16px, var(--area-baixo));
 }
 .cartao {
   width: min(380px, 100%);
@@ -596,7 +674,7 @@ svg {
 }
 #janela-principal {
   background: var(--verde);
-  color: #fff;
+  color: var(--tinta);
   box-shadow: 0 5px 0 rgb(0 0 0 / 22%);
 }
 #janela-outro {

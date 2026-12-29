@@ -1,25 +1,6 @@
 /* Peças de interface reutilizáveis (usadas também pela partida). Sem regras de página. */
 @import '../../shared/tokens.css';
 
-@font-face {
-  font-family: 'Fredoka';
-  src: url('../fontes/fredoka-latin-wght-normal.woff2') format('woff2');
-  font-weight: 300 700;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+2000-206F;
-}
-@font-face {
-  font-family: 'Fredoka';
-  src: url('../fontes/fredoka-latin-ext-wght-normal.woff2') format('woff2');
-  font-weight: 300 700;
-  font-display: swap;
-  unicode-range: U+0100-02AF, U+1E00-1EFF;
-}
-
-:root {
-  --fonte: 'Fredoka', system-ui, 'Segoe UI', Roboto, sans-serif;
-}
-
 .ui, .ui * { box-sizing: border-box; }
 .ui { font-family: var(--fonte); color: var(--tinta); line-height: 1.3; }
 .ui button, .ui input { font: inherit; }

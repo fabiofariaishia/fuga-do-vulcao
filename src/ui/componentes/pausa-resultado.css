@@ -1,7 +1,7 @@
 .camada {
   position: fixed; inset: 0; z-index: 10; overflow: auto;
   display: flex;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: max(16px, var(--area-topo)) max(16px, var(--area-direita)) max(20px, var(--area-baixo)) max(16px, var(--area-esquerda));
   background: rgb(24 10 32 / .76);
 }
 .cartao-camada { position: relative; z-index: 1; margin: auto; width: min(480px, 100%); display: flex; flex-direction: column; gap: 14px; }
