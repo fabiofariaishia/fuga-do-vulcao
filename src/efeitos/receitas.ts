@@ -87,7 +87,7 @@ const RECEITAS: Record<Exclude<NomeDoSom, 'dado' | 'passo' | 'mira'>, () => Cama
   banana: () => [tom(0, 0.3, 0.34, 950, 240, 'triangle'), tom(0.3, 0.18, 0.34, 240, 480, 'triangle'), ...batida(0.5, 200, 0.45, 0.1)],
   lancamento: () => [ruido(0, 0.24, 0.45, 900), tom(0, 0.2, 0.4, 150, 430, 'triangle')],
   assobio: () => [tom(0, 0.7, 0.2, 1350, 520)],
-  explosao: () => [tom(0, 0.42, 0.42, 160, 60), ruido(0, 0.38, 0.3, 380), ruido(0.03, 0.22, 0.16, 1300)],
+  explosao: () => [tom(0, 0.42, 0.38, 160, 60), ruido(0, 0.38, 0.27, 380), ruido(0.03, 0.22, 0.14, 1300)],
   terremoto: () => [
     ruido(0, 1, 0.42, 170),
     ...[0, 0.17, 0.34, 0.51, 0.68].map((t, i) => tom(t, 0.22, 0.4, i % 2 ? 98 : 82, 64, 'triangle')),
