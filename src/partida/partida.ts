@@ -278,6 +278,14 @@ export class Partida {
     this.pedirJogada();
   }
 
+  get cartaEscolhida(): boolean {
+    return this.local && this.escolhida !== null;
+  }
+
+  largarCarta(): void {
+    if (this.escolhida !== null) this.tocarCarta(this.escolhida);
+  }
+
   /** Confirma uma carta que não pede alvo nem valor. */
   usarCarta(): void {
     this.enviar(

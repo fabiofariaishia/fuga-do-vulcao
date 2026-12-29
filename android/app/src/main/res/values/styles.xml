@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Aparece atrás do recorte da câmera em WebView anterior ao 140. -->
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
     </style>
 
 

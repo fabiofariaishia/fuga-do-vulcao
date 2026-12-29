@@ -188,11 +188,12 @@ async function iniciar(): Promise<void> {
   ligarVoltar()(() => {
     const painel = document.getElementById('som-painel')!;
     const faixa = document.getElementById('faixa')!;
-    const acao = oQueVoltarFaz({ janela, painelDeSom: !painel.hidden, faixa: !faixa.hidden, mirando: partida.mirando, terminou });
+    const acao = oQueVoltarFaz({ janela, painelDeSom: !painel.hidden, faixa: !faixa.hidden, mirando: partida.mirando, cartaEscolhida: partida.cartaEscolhida, terminou });
     if (acao === 'continuar') continuar();
     else if (acao === 'menu') sairParaMenu();
     else if (acao === 'fecharSom') document.getElementById('som-mais')!.click();
     else if (acao === 'fecharFaixa') faixa.click();
+    else if (acao === 'largarCarta') partida.largarCarta();
     else if (acao === 'perguntar') perguntarSeSai();
   });
 
