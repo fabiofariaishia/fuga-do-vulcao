@@ -13,3 +13,4 @@
 - Frente telas juntada no `main` (92 testes de telas e música). Capturas reais em `docs/telas/` para o usuário aprovar.
 - Onda 4 (Android) juntada: ícone, abertura, botão voltar pronto para ligar, backup desligado. APK completo depende da partida.
 - Pedido do usuário: bonecos personalizáveis (corpo, chapéu, blusa, bermuda ou saia). Contrato no `main`; em execução nas frentes cena, telas e partida. Plano 001 aprovado pelo checker.
+- Frente cena juntada (37 testes; no Chrome do tablet, 60 quadros por segundo, mediana 16,7 ms). Frente partida pronta com motor e cena falsos (163 testes), trocando agora pela cena real. Roupas dos bonecos: sempre na cor do boneco (usuário).
