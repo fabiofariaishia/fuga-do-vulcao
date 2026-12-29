@@ -59,6 +59,24 @@ function repetir(botao: HTMLButtonElement, acao: () => void): void {
   botao.addEventListener('click', (e) => e.detail === 0 && acao());
 }
 
+/**
+ * Age ao levantar o dedo, sem depender do `click`: logo depois de um arrasto rápido
+ * (o estilingue da mira), o navegador engole o `click` do toque seguinte.
+ */
+function aoSoltar(botao: HTMLButtonElement, acao: () => void): void {
+  let apertado = false;
+  botao.addEventListener('pointerdown', (e) => (apertado = e.button === 0));
+  botao.addEventListener('pointercancel', () => (apertado = false));
+  botao.addEventListener('pointerup', (e) => {
+    const r = botao.getBoundingClientRect();
+    const dentro = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (apertado && dentro) acao();
+    apertado = false;
+  });
+  // teclado e leitor de tela chegam como clique sem ponteiro
+  botao.addEventListener('click', (e) => e.detail === 0 && acao());
+}
+
 export class Hud implements TelaDaPartida {
   readonly botaoVista = obter<HTMLButtonElement>('vista');
   private cartoes = new Map<Cor, HTMLButtonElement>();
@@ -236,11 +254,13 @@ export class Hud implements TelaDaPartida {
     const controle = h('input', { type: 'range', min: 0, max: 100, value: forca, id: 'forca', 'aria-label': 'Força' });
     controle.addEventListener('input', () => this.comandos?.definirForca(Number(controle.value)));
     this.mira = { forca: controle, numero };
+    const lancar = h('button', { type: 'button', class: 'principal grande' }, 'Lançar!');
+    aoSoltar(lancar, () => this.comandos?.lancarBola());
     return [
       h('label', { class: 'forca' }, h('span', {}, 'Força ', numero), controle),
       h('div', { class: 'mira-botoes' },
         giro(-GIRO, 'Girar a mira para a esquerda', '↺'),
-        h('button', { type: 'button', class: 'principal grande', onclick: () => this.comandos?.lancarBola() }, 'Lançar!'),
+        lancar,
         giro(GIRO, 'Girar a mira para a direita', '↻'),
       ),
     ];

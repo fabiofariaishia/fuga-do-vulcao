@@ -43,6 +43,7 @@ const recarregadas = {};
 const contagem = { jogar: 0, caminho: 0, mirar: 0, cartas: 0, faixas: 0 };
 /** A semente muda a cada ação: repetida quer dizer que o toque em "Lançar!" não pegou. */
 const miras = new Set();
+let semEfeito = 0;
 
 /** Recarrega uma vez por fase e compara o estado salvo antes e depois. */
 async function recarregar(fase, seletor) {
@@ -98,6 +99,17 @@ try {
       miras.add(estado.semente);
       await puxar(-90 + ((contagem.mirar * 53) % 180), 60 + ((contagem.mirar * 31) % 90));
       await tocar('#opcoes .principal.grande');
+      const agiu = await pagina
+        .waitForFunction(() => !document.querySelector('#opcoes .principal.grande'), null, { timeout: 1500 })
+        .then(() => true, () => false);
+      if (!agiu && ++semEfeito <= 3) {
+        console.log('toque sem efeito', await pagina.evaluate(() => {
+          const botao = document.querySelector('#opcoes .principal.grande');
+          const r = botao.getBoundingClientRect();
+          const em = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return { botao: [r.x, r.y, r.width, r.height], noPonto: `${em?.tagName} ${em?.id} ${em?.className}`, mirando: window.__vulcao.partida.mirando };
+        }));
+      }
     } else if (await visivel('#opcoes .caminho')) {
       await recarregar('caminho', '#opcoes .caminho');
       contagem.caminho++;
@@ -130,7 +142,7 @@ try {
   }
   console.log(JSON.stringify({
     modo, pessoas, vencedor, segundos: Math.round((Date.now() - comeco) / 1000),
-    toques: contagem, mirasDistintas: miras.size, recarregouIgual: recarregadas, saveApagado: sobrou === null, aparencia, erros,
+    toques: contagem, mirasDistintas: miras.size, toquesSemEfeito: semEfeito, recarregouIgual: recarregadas, saveApagado: sobrou === null, aparencia, erros,
   }, null, 1));
   const falhou = Object.values(recarregadas).includes(false) || Object.values(aparencia).includes(false);
   if (!vencedor || erros.length || falhou) process.exitCode = 1;

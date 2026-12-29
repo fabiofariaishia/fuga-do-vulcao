@@ -1,4 +1,4 @@
-/** Botão voltar do Android (Esc no navegador). Trazido do Ludo. */
+/** Botão voltar do Android (Esc no navegador). */
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 
