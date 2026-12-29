@@ -9,7 +9,7 @@ import {
   type Color,
 } from 'three';
 
-export type Receita = 'impacto' | 'poeira' | 'captura' | 'chegada' | 'confete';
+export type Receita = 'impacto' | 'poeira' | 'captura' | 'chegada' | 'confete' | 'explosao' | 'brasas' | 'vento';
 export const MAX_PARTICULAS = 160;
 
 interface Molde {
@@ -31,6 +31,9 @@ const MOLDES: Readonly<Record<Receita, Molde>> = {
   captura: { total: 34, vida: 620, lado: 5.5, cima: 6.5, gravidade: 15, tamanho: 0.3, extras: [0xffffff] },
   chegada: { total: 36, vida: 800, lado: 2.4, cima: 7, gravidade: 11, tamanho: 0.21, extras: [0xffc21a, 0xffffff] },
   confete: { total: 80, vida: 1200, lado: 4.5, cima: 10, gravidade: 12, tamanho: 0.3, extras: [0xffc21a, 0xffffff, 0x2478e8] },
+  explosao: { total: 60, vida: 750, lado: 7, cima: 9, gravidade: 16, tamanho: 0.46, extras: [0xff5a0a, 0xffd23a, 0x4a3a36] },
+  brasas: { total: 12, vida: 600, lado: 1.8, cima: 4, gravidade: 7, tamanho: 0.2, extras: [0xffd23a] },
+  vento: { total: 10, vida: 700, lado: 7, cima: 0.6, gravidade: 0.5, tamanho: 0.34, extras: [0xffffff, 0xbdeefa] },
 };
 
 interface Peca {
