@@ -25,7 +25,8 @@ Registradas em 29/12/2026. Itens com "(usuário)" foram pedidos ou escolhidos po
 - **Bifurcações:** dois atalhos curtos e perigosos.
 - **Cartas (até 3 na mão, abertas):** botas, dado duplo, dado escolhido, troca, ímã, casca de banana, bola de fogo e "Nem vem!".
 - **Lava:** depois de algumas rodadas sobe a cada rodada a partir do templo. Alcançou alguém: perde uma carta e corre para a frente da lava, ou sai do jogo, conforme a opção. É o que garante o fim da partida.
-- **Modos:** Aventura (10 a 15 minutos com 4 jogadores) e **Rápido** (usuário; cerca de 5 minutos: todos começam adiantados, com uma carta, e o vulcão acorda antes). Tempos a confirmar por simulação.
+- **Variedade antes de duração (orquestrador, na ausência do usuário):** para chegar a 10 minutos a trilha precisaria de 17 buracos. Ficam no máximo 7, com casas variadas, e a Aventura passa a mirar 8 a 11 minutos.
+- **Modos:** Aventura (8 a 11 minutos com 4 jogadores) e **Rápido** (usuário; cerca de 5 minutos: todos começam adiantados, com uma carta, e o vulcão acorda antes). Tempos a confirmar por simulação.
 - **Ajudas para crianças são opções** (usuário), em `Ajudas` de `src/shared/config.ts`, com três pacotes: Crianças, Família (padrão) e Desafio.
 
 ## Detalhes de regra (revisão do planner, aceitos pelo orquestrador em 29/12/2026)
