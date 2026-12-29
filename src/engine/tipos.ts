@@ -45,6 +45,8 @@ export interface JogadorEstado {
   escudo: boolean;
   /** Na areia movediça: só sai com número par. */
   preso: boolean;
+  /** Lançamentos ímpares seguidos na areia. */
+  tentativas?: number;
   perdeVez: number;
   /** Próximo lançamento com dois dados. */
   dadoDourado: boolean;
