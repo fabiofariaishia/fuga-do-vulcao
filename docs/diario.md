@@ -12,3 +12,4 @@
 - Frente música juntada no `main`: 8 faixas CC0 de aventura e `tensao()`. Ninguém ouviu ainda; o que conferir está em `docs/musica.md`. Na junção, trocar a faixa `paz` por `selva` em `tests/ui/armazenamento.test.ts:45`.
 - Frente telas juntada no `main` (92 testes de telas e música). Capturas reais em `docs/telas/` para o usuário aprovar.
 - Onda 4 (Android) juntada: ícone, abertura, botão voltar pronto para ligar, backup desligado. APK completo depende da partida.
+- Pedido do usuário: bonecos personalizáveis (corpo, chapéu, blusa, bermuda ou saia). Contrato no `main`; em execução nas frentes cena, telas e partida. Plano 001 aprovado pelo checker.
