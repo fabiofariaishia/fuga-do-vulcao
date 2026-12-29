@@ -33,6 +33,10 @@ describe('validarEstado', () => {
     ['eliminado com ninguém sai', (v) => { v.jogadores[1].eliminado = true; }],
     ['banana fora', (v) => { v.bananas = [200]; }],
     ['sem jogadores', (v) => { v.jogadores = null; }],
+    ['preso fora da areia', (v) => { v.jogadores[0].preso = true; }],
+    ['sem depoisDoCaminho', (v) => { delete v.depoisDoCaminho; }],
+    ['sem rodadaDaLava', (v) => { delete v.rodadaDaLava; }],
+    ['lava além da casa 57', (v) => { v.lava = 58 / 59; }],
   ];
   it.each(adulteracoes)('recusa: %s', (_nome, mudar) => {
     const e = jogo();

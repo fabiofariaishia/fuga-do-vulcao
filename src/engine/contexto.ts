@@ -1,7 +1,7 @@
 /** Uma ação em andamento: o estado (já copiado) que vai sendo alterado e os eventos que saem. */
 import type { Cor } from '../shared/config';
 import { sortear } from './aleatorio';
-import type { EstadoJogo, Evento, JogadorEstado } from './tipos';
+import type { EstadoJogo, Evento, JogadorEstado, TipoCasa } from './tipos';
 import { BARCO, CASAS } from './trilha';
 
 export interface Contexto {
@@ -34,11 +34,14 @@ export const casasAFrente = (a: JogadorEstado, b: JogadorEstado) => (avanco(a) -
 export const vivos = (e: EstadoJogo) => e.jogadores.filter((j) => !j.eliminado);
 export const daCor = (e: EstadoJogo, cor: Cor | undefined) => e.jogadores.find((j) => j.cor === cor);
 
-/** O mais à frente; empate é sorteado. */
-export function lider(c: Contexto, lista: JogadorEstado[]): JogadorEstado {
-  const maior = Math.max(...lista.map(avanco));
-  const empatados = lista.filter((j) => avanco(j) === maior);
-  return empatados.length === 1 ? empatados[0]! : empatados[inteiro(c, empatados.length)]!;
+/** Do primeiro ao último: por avanço; no empate, está atrás quem joga depois. */
+export const classificacao = (e: EstadoJogo) => vivos(e).sort((a, b) => avanco(b) - avanco(a));
+export const lider = (e: EstadoJogo) => classificacao(e)[0]!;
+export const ultimo = (e: EstadoJogo) => classificacao(e).at(-1)!;
+
+/** Tipo que vale agora: casa desmoronada é `buraco`. */
+export function tipoAtual(e: EstadoJogo, casa: number): TipoCasa {
+  return e.desmoronadas.includes(casa) ? 'buraco' : CASAS[casa]!.tipo;
 }
 
 export function vencer(c: Contexto, j: JogadorEstado): void {

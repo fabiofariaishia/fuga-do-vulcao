@@ -3,21 +3,19 @@ import { sortear } from '../engine/aleatorio';
 import { miraPara, pontoDeQueda } from '../engine/bola';
 import { acoesLegais } from '../engine/motor';
 import type { Acao, EstadoJogo, JogadorEstado } from '../engine/tipos';
-import { CASAS, RAIO_DO_IMPACTO } from '../engine/trilha';
+import { CASAS } from '../engine/trilha';
 import { FALTA } from './avaliar';
 
-/** Números do robô, tirados da semente sem gastá-la. */
+/** Números do robô, tirados só do que está à vista: a `semente` da partida não é lida. */
 function dados(e: EstadoJogo): () => number {
-  let semente = (e.semente ^ 0x5bd1e995 ^ (e.lancamentos * 31 + e.vez)) >>> 0;
+  let semente = e.jogadores.reduce((h, j) => Math.imul(h ^ (j.casa * 7 + j.cartas.length), 0x01000193), 0x811c9dc5);
+  semente = (semente ^ (e.lancamentos * 8191 + e.rodada * 131 + e.vez)) >>> 0;
   return () => {
     const r = sortear(semente);
     semente = r.semente;
     return r.valor;
   };
 }
-
-const distancia = (a: number, b: number) =>
-  Math.hypot(CASAS[a]!.x - CASAS[b]!.x, CASAS[a]!.z - CASAS[b]!.z);
 
 export function escolherFacil(e: EstadoJogo): Acao {
   const sorte = dados(e);
@@ -37,10 +35,9 @@ function adversarios(e: EstadoJogo): JogadorEstado[] {
   return e.jogadores.filter((j) => j !== eu && !j.eliminado).sort((a, b) => FALTA[a.casa]! - FALTA[b.casa]!);
 }
 
-/** O adversário mais adiantado que dá para atingir sem se queimar. */
+/** O adversário mais adiantado que não está protegido. */
 function presa(e: EstadoJogo): JogadorEstado | undefined {
-  const eu = e.jogadores[e.vez]!;
-  return adversarios(e).find((o) => !o.protegido && distancia(o.casa, eu.casa) > RAIO_DO_IMPACTO);
+  return adversarios(e).find((o) => !o.protegido);
 }
 
 export function escolherMedio(e: EstadoJogo): Acao {
@@ -49,8 +46,8 @@ export function escolherMedio(e: EstadoJogo): Acao {
   if (e.fase === 'mirar') {
     const alvo = presa(e);
     // sem alvo: joga para o lado oposto ao dele mesmo
-    const meu = CASAS[eu.casa]!;
-    const { angulo, forca } = alvo ? miraPara(CASAS[alvo.casa]!) : miraPara(pontoDeQueda(miraPara(meu).angulo + 180, 100));
+    const { angulo, forca } = miraPara(
+      alvo ? CASAS[alvo.casa]! : pontoDeQueda(miraPara(CASAS[eu.casa]!).angulo + 180, 100));
     // a mão não é perfeita
     return {
       tipo: 'lancar',
@@ -71,11 +68,11 @@ export function escolherMedio(e: EstadoJogo): Acao {
     return d > 0 && d <= 6;
   });
   return (
-    carta('troca', (a) => vantagem >= 8 && a.alvo === frente!.cor) ??
+    carta('troca', (a) => vantagem >= 8 && a.alvo === presa(e)?.cor) ??
     carta('dadoDuplo') ??
     carta('botas') ??
     carta('dadoEscolhido', (a) => a.valor === 6) ??
-    carta('ima', (a) => a.alvo === frente!.cor) ??
+    carta('ima', (a) => a.alvo === presa(e)?.cor) ??
     (presa(e) ? carta('bolaDeFogo') : undefined) ??
     (atras ? carta('banana') : undefined) ??
     acoes[0]!

@@ -5,10 +5,12 @@
 import type { Cor, Regras } from '../shared/config';
 import { comprar } from './cartas';
 import { pousar, RECUO_MAXIMO_LEVE } from './casas';
-import { acaso, avanco, casasAFrente, copiar, daCor, inteiro, lider, vencer, vivos, type Contexto } from './contexto';
-import { andar, bolaDeFogo, defendeu, marcarAtaque, mover, recuar, trilhaDeVolta } from './movimento';
+import { casasAFrente, copiar, daCor, inteiro, vivos, type Contexto } from './contexto';
+import { andar, bolaDeFogo, conferirLava, defendeu, marcarAtaque, mover, recuar, trilhaDeVolta } from './movimento';
 import type { Acao, EstadoJogo, JogadorEstado, Resultado, TipoCarta } from './tipos';
-import { BARCO, CASAS, INICIO, LAVA, SAIDA_RAPIDA } from './trilha';
+import { BARCO, CASAS, INICIO, LAVA, SAIDA_RAPIDA, ULTIMA_DA_LAVA } from './trilha';
+
+export { tipoAtual } from './contexto';
 
 export const PASSOS_DAS_BOTAS = 3;
 export const RECUO_DO_IMA = 4;
@@ -18,8 +20,8 @@ export function novoJogo(regras: Regras, cores: Cor[], semente: number): EstadoJ
     throw new Error('a partida precisa de 2 a 4 cores diferentes');
   }
   const e: EstadoJogo = {
-    regras: { ...regras }, jogadores: [], vez: 0, fase: 'jogar', passosRestantes: 0, depoisDaMira: 'passar',
-    usouCarta: false, valorEscolhido: null, dados: [], rodada: 1, lava: -1, desmoronadas: [], bananas: [],
+    regras: { ...regras }, jogadores: [], vez: 0, fase: 'jogar', passosRestantes: 0, depoisDaMira: 'passar', depoisDoCaminho: 'passar',
+    usouCarta: false, valorEscolhido: null, dados: [], rodada: 1, rodadaDaLava: LAVA[regras.modo].inicio, lava: -1, desmoronadas: [], bananas: [],
     semente: semente >>> 0, vencedor: null, lancamentos: 0,
   };
   const c: Contexto = { e, eventos: [] };
@@ -37,21 +39,19 @@ export function novoJogo(regras: Regras, cores: Cor[], semente: number): EstadoJ
 /** Os usos possíveis de uma carta agora. */
 function usos(e: EstadoJogo, j: JogadorEstado, carta: TipoCarta, indice: number): Acao[] {
   const uso = (extra: { alvo?: Cor; valor?: number } = {}): Acao => ({ tipo: 'usarCarta', indice, ...extra });
-  const alvos = vivos(e).filter((o) => o !== j && !o.protegido && o.casa !== j.casa);
-  const dadoLivre = !j.dadoDourado && e.valorEscolhido === null;
+  // quem está protegido pode ser escolhido: a proteção defende na hora
+  const outros = vivos(e).filter((o) => o !== j);
   switch (carta) {
     case 'botas':
       return j.preso ? [] : [uso()];
     case 'dadoDuplo':
-      return dadoLivre ? [uso()] : [];
+      return j.dadoDourado ? [] : [uso()];
     case 'dadoEscolhido':
-      return dadoLivre ? [1, 2, 3, 4, 5, 6].map((valor) => uso({ valor })) : [];
+      return [1, 2, 3, 4, 5, 6].map((valor) => uso({ valor }));
     case 'troca':
-      return alvos.map((o) => uso({ alvo: o.cor }));
+      return outros.filter((o) => o.casa !== j.casa).map((o) => uso({ alvo: o.cor }));
     case 'ima':
-      return vivos(e)
-        .filter((o) => o !== j && !o.protegido && trilhaDeVolta({ e, eventos: [] }, o.casa, 1).length > 0)
-        .map((o) => uso({ alvo: o.cor }));
+      return outros.filter((o) => trilhaDeVolta(o.casa, 1).length > 0).map((o) => uso({ alvo: o.cor }));
     case 'banana':
       return j.casa === INICIO || j.casa === BARCO || e.bananas.includes(j.casa) ? [] : [uso()];
     case 'bolaDeFogo':
@@ -82,10 +82,13 @@ export function aplicar(estado: EstadoJogo, acao: Acao): Resultado {
   else if (acao.tipo === 'caminho') continuar(c, j, c.e.passosRestantes, acao.casa);
   else {
     bolaDeFogo(c, j.cor, acao.angulo, acao.forca);
-    c.e.fase = 'jogar';
-    if (c.e.depoisDaMira === 'passar') encerrarVez(c);
+    const passa = c.e.depoisDaMira === 'passar';
     c.e.depoisDaMira = 'passar';
+    if (c.e.fase === 'mirar') c.e.fase = 'jogar';
+    if (passa) encerrarVez(c);
   }
+  // eliminado no meio da própria vez: passa
+  if (c.e.fase !== 'fim' && c.e.jogadores[c.e.vez]!.eliminado) encerrarVez(c);
   return { estado: c.e, eventos: c.eventos };
 }
 
@@ -108,11 +111,10 @@ function rolar(c: Contexto, j: JogadorEstado): void {
   const { e } = c;
   j.protegido = false;
   e.lancamentos++;
-  let valores = e.valorEscolhido === null ? null : [e.valorEscolhido];
-  if (!valores) {
-    valores = Array.from({ length: j.dadoDourado ? 2 : 1 }, () => 1 + inteiro(c, 6));
-    j.dadoDourado = false;
-  }
+  // o valor escolhido fixa o primeiro; o dourado (ou duplo) dá dois dados, nunca mais
+  const valores = Array.from({ length: j.dadoDourado ? 2 : 1 }, (_, i) =>
+    i === 0 && e.valorEscolhido !== null ? e.valorEscolhido : 1 + inteiro(c, 6));
+  j.dadoDourado = false;
   e.valorEscolhido = null;
   e.dados = valores;
   c.eventos.push({ tipo: 'rolou', cor: j.cor, valores });
@@ -129,16 +131,19 @@ function rolar(c: Contexto, j: JogadorEstado): void {
     j.tentativas = 0;
     c.eventos.push({ tipo: 'soltou', cor: j.cor });
   }
+  e.depoisDoCaminho = 'passar';
   continuar(c, j, soma);
 }
 
-/** Anda e, se a caminhada terminou, resolve. Sem dados na mesa, são as botas. */
+/** Anda e resolve. Botas (`depoisDoCaminho: 'jogar'`) não têm efeito de casa nem passam a vez. */
 function continuar(c: Contexto, j: JogadorEstado, passos: number, escolha?: number): void {
-  const botas = c.e.dados.length === 0;
+  const botas = c.e.depoisDoCaminho === 'jogar';
   c.e.fase = 'jogar';
   const { fim, quebradas } = andar(c, j, passos, botas ? 'botas' : 'dado', escolha);
-  if (fim !== 'parou' || botas) return;
-  const deNovo = pousar(c, j, quebradas);
+  if (fim === 'bifurcou') return;
+  c.e.depoisDoCaminho = 'passar';
+  if (fim === 'venceu' || botas) return;
+  const deNovo = fim === 'parou' && pousar(c, j, quebradas);
   // vulcão: a vez só acaba depois do lançamento; `pousar` pode ter mudado a fase
   const fase = c.e.fase as EstadoJogo['fase'];
   if (fase === 'jogar') encerrarVez(c, deNovo);
@@ -152,7 +157,7 @@ function usarCarta(c: Contexto, j: JogadorEstado, a: Extract<Acao, { tipo: 'usar
   c.eventos.push({ tipo: 'usouCarta', cor: j.cor, carta: carta!, ...(a.alvo && { alvo: a.alvo }) });
   switch (carta) {
     case 'botas':
-      e.dados = [];
+      e.depoisDoCaminho = 'jogar';
       continuar(c, j, PASSOS_DAS_BOTAS);
       break;
     case 'dadoDuplo':
@@ -168,6 +173,7 @@ function usarCarta(c: Contexto, j: JogadorEstado, a: Extract<Acao, { tipo: 'usar
       if (!defendeu(c, alvo!, true)) {
         recuar(c, alvo!, RECUO_DO_IMA, 'ima', true);
         marcarAtaque(c, alvo!);
+        conferirLava(c);
       }
       break;
     case 'banana':
@@ -183,20 +189,24 @@ function usarCarta(c: Contexto, j: JogadorEstado, a: Extract<Acao, { tipo: 'usar
 
 function troca(c: Contexto, j: JogadorEstado, alvo: JogadorEstado): void {
   const [minha, dele] = [j.casa, alvo.casa];
-  const recuo = casasAFrente(alvo, j);
+  const vantagem = casasAFrente(j, alvo);
   // só é ataque quando o alvo perde terreno
-  const ataque = recuo > 1e-9;
+  const ataque = vantagem < -1e-9;
   if (ataque && defendeu(c, alvo, true)) return;
-  mover(c, j, [dele], 'troca', false);
-  if (c.e.regras.castigosLeves && recuo > RECUO_MAXIMO_LEVE + 1e-9) recuar(c, alvo, RECUO_MAXIMO_LEVE, 'troca');
+  // castigos leves: quem perde lugar volta no máximo 4
+  const leve = c.e.regras.castigosLeves && Math.abs(vantagem) > RECUO_MAXIMO_LEVE + 1e-9;
+  if (leve && vantagem > 0) recuar(c, j, RECUO_MAXIMO_LEVE, 'troca');
+  else mover(c, j, [dele], 'troca', false);
+  if (leve && vantagem < 0) recuar(c, alvo, RECUO_MAXIMO_LEVE, 'troca');
   else mover(c, alvo, [minha], 'troca', false);
   if (ataque) marcarAtaque(c, alvo);
+  conferirLava(c);
 }
 
 function encerrarVez(c: Contexto, deNovo = false): void {
   const { e } = c;
   if (e.fase === 'fim') return;
-  Object.assign(e, { fase: 'jogar', dados: [], valorEscolhido: null, passosRestantes: 0 });
+  Object.assign(e, { fase: 'jogar', dados: [], valorEscolhido: null, passosRestantes: 0, depoisDoCaminho: 'passar' });
   if (deNovo) return; // a carta desta vez continua gasta
   e.usouCarta = false;
   const n = e.jogadores.length;
@@ -219,33 +229,11 @@ function encerrarVez(c: Contexto, deNovo = false): void {
 
 function subirLava(c: Contexto): void {
   const { e } = c;
-  const { inicio, passo } = LAVA[e.regras.modo];
-  if (e.rodada < inicio) return;
+  if (e.rodada < e.rodadaDaLava) return;
   const de = e.lava;
-  const para = Math.min(1, Math.max(0, de) + passo / BARCO);
+  const para = Math.min(CASAS[ULTIMA_DA_LAVA]!.avanco, Math.max(0, de) + LAVA[e.regras.modo].passo / BARCO);
+  if (para <= de) return;
   e.lava = para;
   c.eventos.push({ tipo: 'lavaSubiu', de, para });
-  const antes = vivos(e);
-  // a lava chegou à praia: o barco zarpa e leva quem estiver na frente
-  if (para >= 1 - 1e-9) return vencer(c, lider(c, antes));
-  const pegos = antes.filter((j) => avanco(j) <= para + 1e-9);
-  if (!e.regras.ninguemSai) {
-    const salvo = pegos.length === antes.length ? lider(c, antes) : null;
-    for (const j of pegos) {
-      if (j === salvo) continue;
-      j.eliminado = true;
-      c.eventos.push({ tipo: 'eliminado', cor: j.cor });
-    }
-    const restam = vivos(e);
-    if (restam.length === 1) vencer(c, restam[0]!);
-    return;
-  }
-  const frente = CASAS.find((casa) => casa.avanco > para + 1e-9)!.id;
-  for (const j of pegos) {
-    if (j.cartas.length > 0) {
-      const [carta] = j.cartas.splice(Math.floor(acaso(c) * j.cartas.length), 1);
-      c.eventos.push({ tipo: 'perdeuCarta', cor: j.cor, carta: carta!, para: null });
-    }
-    mover(c, j, [frente], 'lava', false);
-  }
+  conferirLava(c);
 }

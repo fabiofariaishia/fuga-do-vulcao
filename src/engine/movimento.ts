@@ -1,8 +1,8 @@
 /** Como os exploradores saem do lugar, e o que os defende. */
 import { pontoDeQueda } from './bola';
-import { acaso, avanco, vencer, vivos, type Contexto } from './contexto';
+import { acaso, avanco, lider, vencer, vivos, type Contexto } from './contexto';
 import type { Cor } from '../shared/config';
-import type { JogadorEstado, Motivo } from './tipos';
+import type { JogadorEstado, Motivo, PontoChao } from './tipos';
 import { ANTERIORES, BARCO, CASAS, DESVIO_DA_MIRA, RAIO_DO_IMPACTO } from './trilha';
 
 export const RECUO_BOLA = 3;
@@ -24,19 +24,47 @@ export function mover(c: Contexto, j: JogadorEstado, caminho: number[], motivo: 
   soltar(c, j);
 }
 
-/** Até `n` casas para trás, sem entrar na lava. */
-export function trilhaDeVolta(c: Contexto, casa: number, n: number): number[] {
+/** Até `n` casas para trás pela trilha; quem está num atalho volta por ele até a bifurcação. */
+export function trilhaDeVolta(casa: number, n: number): number[] {
   const caminho: number[] = [];
-  for (let atual = casa; caminho.length < n; ) {
-    const antes = ANTERIORES[atual];
-    if (antes === undefined || CASAS[antes]!.avanco <= c.e.lava + 1e-9) break;
-    caminho.push((atual = antes));
+  for (let atual = casa; caminho.length < n && ANTERIORES[atual] !== undefined; ) {
+    caminho.push((atual = ANTERIORES[atual]!));
   }
   return caminho;
 }
 
+/** Quem recuar para dentro da lava precisa passar por `conferirLava` em seguida. */
 export function recuar(c: Contexto, j: JogadorEstado, n: number, motivo: Motivo, andando = false): void {
-  mover(c, j, trilhaDeVolta(c, j.casa, n), motivo, andando);
+  mover(c, j, trilhaDeVolta(j.casa, n), motivo, andando);
+}
+
+/** Trata quem está em casa coberta: perde uma carta e corre para a frente, ou sai do jogo. */
+export function conferirLava(c: Contexto): void {
+  const { e } = c;
+  if (e.fase === 'fim' || e.lava < 0) return;
+  const antes = vivos(e);
+  const pegos = antes.filter((j) => avanco(j) <= e.lava + 1e-9);
+  if (pegos.length === 0) return;
+  if (!e.regras.ninguemSai) {
+    // todos de uma vez: vence o mais avançado
+    const salvo = pegos.length === antes.length ? lider(e) : null;
+    for (const j of pegos) {
+      if (j === salvo) continue;
+      Object.assign(j, { eliminado: true, preso: false, tentativas: 0 });
+      c.eventos.push({ tipo: 'eliminado', cor: j.cor });
+    }
+    const restam = vivos(e);
+    if (restam.length === 1) vencer(c, restam[0]!);
+    return;
+  }
+  const frente = CASAS.find((casa) => casa.avanco > e.lava + 1e-9)!.id;
+  for (const j of pegos) {
+    if (j.cartas.length > 0) {
+      const [carta] = j.cartas.splice(Math.floor(acaso(c) * j.cartas.length), 1);
+      c.eventos.push({ tipo: 'perdeuCarta', cor: j.cor, carta: carta!, para: null });
+    }
+    mover(c, j, [frente], 'lava', false);
+  }
 }
 
 export function derrubar(c: Contexto, casas: number[]): void {
@@ -47,38 +75,32 @@ export function derrubar(c: Contexto, casas: number[]): void {
   }
 }
 
-export type Caminhada = { fim: 'parou' | 'bifurcou' | 'venceu'; quebradas: number[] };
+export type Caminhada = { fim: 'parou' | 'passou' | 'bifurcou' | 'venceu'; quebradas: number[] };
 
 /** Anda `passos` casas para a frente; `escolha` é o lado tomado na bifurcação em que está. */
 export function andar(c: Contexto, j: JogadorEstado, passos: number, motivo: Motivo, escolha?: number): Caminhada {
   const caminho: number[] = [];
   let casa = j.casa;
-  let passou = false;
-  let venceu = false;
   let resta = passos;
-  while (resta > 0) {
+  c.e.passosRestantes = 0;
+  while (resta > 0 && casa !== BARCO) {
     const proximas = CASAS[casa]!.proximas;
     if (proximas.length > 1 && (escolha === undefined || caminho.length > 0)) break;
     casa = caminho.length === 0 && escolha !== undefined ? escolha : proximas[0]!;
     caminho.push(casa);
     resta--;
-    if (casa === BARCO) {
-      if (resta === 0 || c.e.regras.chegadaLivre) {
-        venceu = true;
-      } else {
-        // chegada exata: bate no barco e volta o que sobrou
-        passou = true;
-        caminho.push(...trilhaDeVolta(c, casa, resta));
-      }
-      resta = 0;
-    }
+  }
+  const chegou = casa === BARCO;
+  // chegada exata: quem passaria do barco fica onde está
+  if (chegou && resta > 0 && !c.e.regras.chegadaLivre) {
+    c.eventos.push({ tipo: 'passouDoBarco', cor: j.cor });
+    return { fim: 'passou', quebradas: [] };
   }
   const antes = c.e.desmoronadas.length;
   mover(c, j, caminho, motivo, true);
-  if (passou) c.eventos.push({ tipo: 'passouDoBarco', cor: j.cor });
   derrubar(c, caminho);
   const quebradas = c.e.desmoronadas.slice(antes);
-  if (venceu) {
+  if (chegou) {
     vencer(c, j);
     return { fim: 'venceu', quebradas };
   }
@@ -87,21 +109,20 @@ export function andar(c: Contexto, j: JogadorEstado, passos: number, motivo: Mot
     c.eventos.push({ tipo: 'bifurcacao', cor: j.cor, opcoes: [...CASAS[j.casa]!.proximas] });
     return { fim: 'bifurcou', quebradas };
   }
-  c.e.passosRestantes = 0;
   return { fim: 'parou', quebradas };
 }
 
 /**
- * Tenta defender, na ordem: proteção, escudo, "Nem vem!". Ataque é o que vem de outro jogador ou de
- * uma bola de fogo; castigo de casa só é parado pelo escudo.
+ * Tenta defender, na ordem: proteção, escudo, "Nem vem!". Proteção e "Nem vem!" só valem contra
+ * ataque de jogador (bola de fogo, ímã e troca); o resto, só o escudo.
  */
-export function defendeu(c: Contexto, j: JogadorEstado, ataque: boolean): boolean {
+export function defendeu(c: Contexto, j: JogadorEstado, deJogador: boolean): boolean {
   let com: 'protecao' | 'escudo' | 'nemVem';
-  if (ataque && j.protegido) com = 'protecao';
+  if (deJogador && j.protegido) com = 'protecao';
   else if (j.escudo) {
     com = 'escudo';
     j.escudo = false;
-  } else if (ataque && j.cartas.includes('nemVem')) {
+  } else if (deJogador && j.cartas.includes('nemVem')) {
     com = 'nemVem';
     j.cartas.splice(j.cartas.indexOf('nemVem'), 1);
   } else return false;
@@ -113,23 +134,26 @@ export function marcarAtaque(c: Contexto, j: JogadorEstado): void {
   if (c.e.regras.protecaoDepoisDoAtaque) j.protegido = true;
 }
 
-/** `cor` nula é o próprio vulcão. */
+function desviar(c: Contexto, p: PontoChao): PontoChao {
+  const raio = DESVIO_DA_MIRA * Math.sqrt(0.05 + 0.95 * acaso(c));
+  const rumo = 2 * Math.PI * acaso(c);
+  const duas = (n: number) => Math.round(n * 100) / 100;
+  return { x: duas(p.x + raio * Math.cos(rumo)), z: duas(p.z + raio * Math.sin(rumo)) };
+}
+
+/** `cor` nula é a erupção: sempre com desvio. Quem lança nunca se atinge. */
 export function bolaDeFogo(c: Contexto, cor: Cor | null, angulo: number, forca: number): void {
-  const impacto = pontoDeQueda(angulo, forca);
-  if (cor !== null && !c.e.regras.miraAssistida) {
-    const raio = DESVIO_DA_MIRA * Math.sqrt(0.05 + 0.95 * acaso(c));
-    const rumo = 2 * Math.PI * acaso(c);
-    impacto.x = Math.round((impacto.x + raio * Math.cos(rumo)) * 100) / 100;
-    impacto.z = Math.round((impacto.z + raio * Math.sin(rumo)) * 100) / 100;
-  }
+  const queda = pontoDeQueda(angulo, forca);
+  const impacto = cor === null || !c.e.regras.miraAssistida ? desviar(c, queda) : queda;
   const atingidos = vivos(c.e).filter((j) => {
     const casa = CASAS[j.casa]!;
-    return avanco(j) < 1 && Math.hypot(casa.x - impacto.x, casa.z - impacto.z) <= RAIO_DO_IMPACTO;
+    return j.cor !== cor && j.casa !== BARCO && Math.hypot(casa.x - impacto.x, casa.z - impacto.z) <= RAIO_DO_IMPACTO;
   });
   c.eventos.push({ tipo: 'bolaDeFogo', cor, angulo, forca, impacto, atingidos: atingidos.map((j) => j.cor) });
   for (const j of atingidos) {
-    if (trilhaDeVolta(c, j.casa, 1).length === 0 || defendeu(c, j, true)) continue;
+    if (ANTERIORES[j.casa] === undefined || defendeu(c, j, cor !== null)) continue;
     recuar(c, j, RECUO_BOLA, 'bolaDeFogo');
-    marcarAtaque(c, j);
+    if (cor !== null) marcarAtaque(c, j);
   }
+  conferirLava(c);
 }

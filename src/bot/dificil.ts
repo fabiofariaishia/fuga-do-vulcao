@@ -4,8 +4,8 @@
  */
 import { miraPara } from '../engine/bola';
 import { acoesLegais, aplicar } from '../engine/motor';
-import type { Acao, EstadoJogo, PontoChao } from '../engine/tipos';
-import { CASAS, RAIO_DO_IMPACTO } from '../engine/trilha';
+import type { Acao, EstadoJogo } from '../engine/tipos';
+import { CASAS } from '../engine/trilha';
 import type { Cor } from '../shared/config';
 import { avaliar } from './avaliar';
 
@@ -16,8 +16,10 @@ const simular = (e: EstadoJogo, acao: Acao, amostra: number) =>
 
 /** Somas possíveis e quantas vezes cada uma sai. */
 function somas(e: EstadoJogo): [number, number][] {
-  if (e.valorEscolhido !== null) return [[e.valorEscolhido, 1]];
-  if (!e.jogadores[e.vez]!.dadoDourado) return [1, 2, 3, 4, 5, 6].map((v) => [v, 1]);
+  const fixo = e.valorEscolhido;
+  const faces = [1, 2, 3, 4, 5, 6];
+  if (!e.jogadores[e.vez]!.dadoDourado) return fixo === null ? faces.map((v) => [v, 1]) : [[fixo, 1]];
+  if (fixo !== null) return faces.map((v) => [fixo + v, 1]);
   return [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((v) => [v, 6 - Math.abs(v - 7)]);
 }
 
@@ -26,7 +28,9 @@ function aoRolar(e: EstadoJogo, cor: Cor): number {
   let total = 0;
   let pesos = 0;
   for (const [soma, peso] of somas(e)) {
-    const preparado = { ...e, valorEscolhido: soma };
+    // um só "dado" com a soma: o motor resolve a jogada sem sortear nada do que importa
+    const jogadores = e.jogadores.map((j, i) => (i === e.vez ? { ...j, dadoDourado: false } : j));
+    const preparado = { ...e, jogadores, valorEscolhido: soma };
     total += peso * valor(simular(preparado, { tipo: 'rolar' }, soma), cor, false);
     pesos += peso;
   }
@@ -44,27 +48,11 @@ function valor(e: EstadoJogo, cor: Cor, podeRolar: boolean): number {
   return podeRolar ? aoRolar(e, cor) : avaliar(e, cor) + 3;
 }
 
-/** Cada casa, mais os pontos um pouco além de cada adversário (para não se queimar junto). */
-function alvos(e: EstadoJogo): PontoChao[] {
-  const eu = CASAS[e.jogadores[e.vez]!.casa]!;
-  const pontos: PontoChao[] = [];
-  for (const j of e.jogadores) {
-    if (j === e.jogadores[e.vez] || j.eliminado) continue;
-    const c = CASAS[j.casa]!;
-    const d = Math.hypot(c.x - eu.x, c.z - eu.z);
-    pontos.push(c);
-    if (d > 0) {
-      const alem = (0.7 * RAIO_DO_IMPACTO) / d;
-      pontos.push({ x: c.x + (c.x - eu.x) * alem, z: c.z + (c.z - eu.z) * alem });
-    }
-  }
-  return [...pontos, ...CASAS];
-}
-
 export function melhorLance(e: EstadoJogo, cor: Cor): { acao: Lance; nota: number } {
   const amostras = e.regras.miraAssistida ? 1 : 5;
   let melhor: { acao: Lance; nota: number } | null = null;
-  for (const alvo of alvos(e)) {
+  // toda casa é um alvo possível; quem lança nunca se atinge
+  for (const alvo of CASAS) {
     const acao: Lance = { tipo: 'lancar', ...miraPara(alvo) };
     let nota = 0;
     for (let i = 0; i < amostras; i++) {

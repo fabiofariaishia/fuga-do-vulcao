@@ -45,8 +45,9 @@ export interface JogadorEstado {
   escudo: boolean;
   /** Na areia movediça: só sai com número par. */
   preso: boolean;
-  /** Lançamentos ímpares seguidos na areia. */
-  tentativas?: number;
+  /** Tentativas de sair da areia já feitas. */
+  tentativas: number;
+  /** Reservado: hoje nenhuma regra usa, fica em 0. */
   perdeVez: number;
   /** Próximo lançamento com dois dados. */
   dadoDourado: boolean;
@@ -68,11 +69,15 @@ export interface EstadoJogo {
   passosRestantes: number;
   /** De `mirar`, volta para `jogar` (carta) ou encerra a vez (casa). */
   depoisDaMira: 'jogar' | 'passar';
+  /** De `caminho`, volta para `jogar` (botas) ou encerra a vez (dado). */
+  depoisDoCaminho: 'jogar' | 'passar';
   /** Uma carta por vez. */
   usouCarta: boolean;
   valorEscolhido: number | null;
   dados: number[];
   rodada: number;
+  /** Rodada em que a lava começa a subir. */
+  rodadaDaLava: number;
   /** Avanço (0 a 1) até onde a lava cobriu; -1 = vulcão calmo. */
   lava: number;
   /** Casas que desmoronaram: viraram buraco. */

@@ -12,7 +12,7 @@ const RAIO_FINAL = 10.4;
 /** Alcance da bola de fogo e raio em que ela atinge alguém, em unidades do chão. */
 export const ALCANCE_MINIMO = 3.6;
 export const ALCANCE_MAXIMO = 11;
-export const RAIO_DO_IMPACTO = 1.4;
+export const RAIO_DO_IMPACTO = 1.5;
 
 const TIPOS: Readonly<Record<number, TipoCasa>> = {
   0: 'inicio', 3: 'bau', 5: 'catapulta', 7: 'vulcao', 9: 'buraco', 10: 'bau', 11: 'dadoDourado', 12: 'vulcao',
@@ -71,6 +71,9 @@ export const CASAS: readonly Casa[] = montar();
 
 /** Desvio máximo da queda quando a mira não é assistida. */
 export const DESVIO_DA_MIRA = 0.8;
+
+/** A lava para aqui: a casa 58 e o barco nunca são cobertos. */
+export const ULTIMA_DA_LAVA = BARCO - 2;
 
 /** Casa de saída no modo rápido. */
 export const SAIDA_RAPIDA = 18;

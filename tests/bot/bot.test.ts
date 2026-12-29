@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { escolherAcao } from '../../src/bot/bot';
-import { miraPara } from '../../src/engine/bola';
 import { acoesLegais, aplicar, novoJogo } from '../../src/engine/motor';
-import { CASAS } from '../../src/engine/trilha';
 import type { Evento } from '../../src/engine/tipos';
 import { AJUDAS, CORES, type Nivel } from '../../src/shared/config';
 import { jogo, por } from '../engine/apoio';
@@ -43,22 +41,29 @@ describe('robôs', () => {
     expect(atingidos(r.eventos)).toEqual([e.jogadores[1]!.cor]);
   });
 
-  it('difícil não lança em si mesmo quando não há alvo livre', () => {
-    const e = jogo();
+  it('difícil prefere o alvo sem proteção', () => {
+    const e = jogo({}, 3);
     por(e, 0, 30);
-    por(e, 1, 30);
+    por(e, 1, 40);
+    por(e, 2, 20);
     e.jogadores[1]!.protegido = true;
     e.fase = 'mirar';
-    const acao = escolherAcao(e, 'dificil');
-    expect(acao).not.toMatchObject(miraPara(CASAS[30]!));
-    expect(atingidos(aplicar(e, acao).eventos)).not.toContain(e.jogadores[0]!.cor);
+    expect(atingidos(aplicar(e, escolherAcao(e, 'dificil')).eventos)).toEqual([e.jogadores[2]!.cor]);
   });
 
-  it('não usa o dado real para decidir', () => {
-    const e = jogo();
-    por(e, 0, 20, ['dadoDuplo']);
-    const acoes = new Set([1, 2, 3, 4, 5].map((semente) => JSON.stringify(escolherAcao({ ...e, semente }, 'dificil'))));
-    expect(acoes.size).toBe(1);
+  it('nenhum robô lê a semente', () => {
+    for (let s = 0; s < 4; s++) {
+      let e = novoJogo({ modo: 'rapido', ...AJUDAS.familia }, [...CORES], s);
+      for (let i = 0; i < 60 && e.fase !== 'fim'; i++) {
+        const semSemente = { ...e, semente: undefined } as unknown as typeof e;
+        for (const nivel of NIVEIS) {
+          const acao = escolherAcao(e, nivel);
+          expect(escolherAcao(semSemente, nivel)).toEqual(acao);
+          expect(escolherAcao({ ...e, semente: e.semente + 77 }, nivel)).toEqual(acao);
+        }
+        e = aplicar(e, escolherAcao(e, 'medio')).estado;
+      }
+    }
   });
 
   it('difícil vence médio e médio vence fácil acima do acaso', () => {

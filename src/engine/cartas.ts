@@ -11,12 +11,16 @@ const PESOS_ATRAS = [12, 20, 18, 18, 12, 4, 8, 8];
 /** Tantas casas atrás do líder já conta como "atrás". */
 const ATRAS = 6;
 
+/** Sorteia uma carta; a que não cabe na mão é descartada. */
 export function comprar(c: Contexto, j: JogadorEstado): void {
-  if (j.cartas.length >= MAX_CARTAS) return;
   const atras = c.e.regras.cartasParaQuemEstaAtras && vivos(c.e).some((o) => casasAFrente(o, j) >= ATRAS);
   const pesos = atras ? PESOS_ATRAS : PESOS;
   let resto = acaso(c) * pesos.reduce((a, b) => a + b, 0);
   const carta = CARTAS[pesos.findIndex((p) => (resto -= p) < 0)]!;
+  if (j.cartas.length >= MAX_CARTAS) {
+    c.eventos.push({ tipo: 'perdeuCarta', cor: j.cor, carta, para: null });
+    return;
+  }
   j.cartas.push(carta);
   c.eventos.push({ tipo: 'ganhouCarta', cor: j.cor, carta });
 }
