@@ -6,14 +6,16 @@
 
 - `npm test -- tests/regras`
 - Rodada funda (mais sementes por configuração): variável `SEMENTES=20` (o padrão é 4).
+- Resultado da rodada funda (29/12/2026, 8 núcleos): 146 testes aprovados, 1 pulado (guarda do esboço), nenhuma divergência, saída 0 em 71 s. São 15.360 partidas na cobertura do motor.
+- Cada partida devolve a vez ao Node; sem isso o Vitest acusa `Timeout calling onTaskUpdate`.
 - A divergência sai com semente, passo, ação, estado anterior e a diferença.
 
 ## Arquivos
 
 - `oraculo.ts`, `comparador.ts`, `invariantes.ts`: a conferência.
 - `simulacao.ts`, `cobertura.ts`, `propriedades.ts`: jogador aleatório, mínimos de cobertura, início, ações e prontidão para online.
-- `cobertura-1..4.test.ts`: 2 a 4 jogadores, 2 modos, 64 combinações de ajudas, com partidas "de cerco" (lava logo atrás) para exercitar a lava.
-- `referencia*.ts`: motor de mentira (o próprio oráculo com acaso), só para ensaiar o harness.
+- `cobertura-1..8.test.ts`: 2 a 4 jogadores, 2 modos, 64 combinações de ajudas, com partidas "de cerco" (lava logo atrás) para exercitar a lava.
+- `referencia.ts` e `referencia.test.ts`: motor de mentira (o próprio oráculo com acaso), só para ensaiar as checagens de início, ações e online.
 - `motor-pronto.ts`: liga os testes do motor real.
 
 ## Interpretações onde o texto não decide

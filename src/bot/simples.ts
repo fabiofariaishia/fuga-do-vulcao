@@ -6,6 +6,10 @@ import type { Acao, EstadoJogo, JogadorEstado } from '../engine/tipos';
 import { CASAS } from '../engine/trilha';
 import { FALTA } from './avaliar';
 
+/** Quantas vezes cada um se lembra das cartas e o quanto a mão do médio treme (graus e força). */
+const USA_CARTA = { facil: 0.05, medio: 0.35 };
+const TREMOR = { angulo: 16, forca: 22 };
+
 /** Números do robô, tirados só do que está à vista: a `semente` da partida não é lida. */
 function dados(e: EstadoJogo): () => number {
   let semente = e.jogadores.reduce((h, j) => Math.imul(h ^ (j.casa * 7 + j.cartas.length), 0x01000193), 0x811c9dc5);
@@ -24,7 +28,7 @@ export function escolherFacil(e: EstadoJogo): Acao {
   }
   const acoes = acoesLegais(e);
   // na vez, quase sempre só lança o dado; a carta que usa é qualquer uma
-  if (e.fase === 'jogar' && (acoes.length === 1 || sorte() < 0.6)) return acoes[0]!;
+  if (e.fase === 'jogar' && (acoes.length === 1 || sorte() >= USA_CARTA.facil)) return acoes[0]!;
   const opcoes = e.fase === 'jogar' ? acoes.slice(1) : acoes;
   return opcoes[Math.floor(sorte() * opcoes.length)]!;
 }
@@ -51,14 +55,15 @@ export function escolherMedio(e: EstadoJogo): Acao {
     // a mão não é perfeita
     return {
       tipo: 'lancar',
-      angulo: (angulo + Math.round(sorte() * 8 - 4) + 360) % 360,
-      forca: Math.min(100, Math.max(0, forca + Math.round(sorte() * 10 - 5))),
+      angulo: (angulo + Math.round(sorte() * 2 * TREMOR.angulo - TREMOR.angulo) + 360) % 360,
+      forca: Math.min(100, Math.max(0, forca + Math.round(sorte() * 2 * TREMOR.forca - TREMOR.forca))),
     };
   }
   const acoes = acoesLegais(e);
-  // na bifurcação, o atalho
-  if (e.fase === 'caminho') return acoes[acoes.length - 1]!;
+  // na bifurcação, o caminho principal, que conhece
+  if (e.fase === 'caminho') return acoes[0]!;
 
+  if (sorte() >= USA_CARTA.medio) return acoes[0]!;
   const [frente] = adversarios(e);
   const vantagem = frente ? FALTA[eu.casa]! - FALTA[frente.casa]! : 0;
   const carta = (nome: string, serve: (a: Extract<Acao, { tipo: 'usarCarta' }>) => boolean = () => true) =>
