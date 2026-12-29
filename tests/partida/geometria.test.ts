@@ -1,58 +1,71 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { arrumarPeoes, faceParaCima, lugarDoPeao, quaternionDaFace } from '../../src/scene/geometria';
-import { CORES } from '../../src/shared/config';
-import { cenario } from '../engine/apoio';
+import { CASAS } from '../../src/engine/trilha';
+import {
+  arrumar, casasCobertas, faceParaCima, miraDoEstilingue, ORDEM_DA_LAVA, pontoDoArco, quaternionDaFace,
+  RAIO_DA_BASE_DO_VULCAO, RAIO_DA_CASA, RAIO_DO_EXPLORADOR,
+} from '../../src/scene/geometria';
 
-const chave = (p: { x: number; z: number }) => `${p.x},${p.z}`;
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
-describe('geometria do tabuleiro', () => {
-  it('a pista tem 52 casas distintas e contíguas', () => {
-    const pista = Array.from({ length: 51 }, (_, p) => lugarDoPeao('vermelho', p, 0));
-    pista.push(lugarDoPeao('azul', 12, 0)); // casa 51
-    expect(new Set(pista.map(chave)).size).toBe(52);
-    pista.forEach((a, i) => {
-      const b = pista[(i + 1) % 52]!;
-      // nas quinas do centro a pista avança na diagonal
-      expect(Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z))).toBe(1);
+describe('geometria da ilha', () => {
+  it('as casas não se sobrepõem nem entram no vulcão', () => {
+    expect(RAIO_DA_CASA).toBeGreaterThan(0.4);
+    CASAS.forEach((a, i) => {
+      expect(Math.hypot(a.x, a.z) - RAIO_DA_CASA).toBeGreaterThan(RAIO_DA_BASE_DO_VULCAO);
+      CASAS.slice(i + 1).forEach((b) => expect(dist(a, b)).toBeGreaterThanOrEqual(2 * RAIO_DA_CASA));
     });
   });
 
-  it('a saída de cada cor é a casa 13 * assento do vermelho', () => {
-    CORES.forEach((cor, i) => {
-      const esperado = i < 3 ? lugarDoPeao('vermelho', 13 * i, 0) : lugarDoPeao('vermelho', 39, 0);
-      expect(lugarDoPeao(cor, 0, 0)).toEqual(esperado);
-    });
-  });
-
-  it('a reta final segue da pista até o centro', () => {
-    expect(lugarDoPeao('vermelho', 50, 0)).toEqual({ x: -7, z: 0 });
-    expect(lugarDoPeao('vermelho', 51, 0)).toEqual({ x: -6, z: 0 });
-    expect(lugarDoPeao('vermelho', 55, 0)).toEqual({ x: -2, z: 0 });
-    expect(lugarDoPeao('verde', 51, 0)).toEqual({ x: 0, z: -6 });
-  });
-
-  it('peões na mesma casa não se sobrepõem', () => {
-    const e = cenario({ peoes: { vermelho: [8, 8, -1, 56], amarelo: [34, 34, 34, 56] } });
-    const lugares = arrumarPeoes(e);
-    const juntos = [lugares[0]![0]!, lugares[0]![1]!, ...lugares[1]!.slice(0, 3)];
-    juntos.forEach((a, i) =>
-      juntos.slice(i + 1).forEach((b) => {
-        // raio do peão na escala 1 é 0,43
-        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(0.43 * (a.escala + b.escala) - 1e-9);
-      }),
-    );
-  });
-
-  it('peões que chegaram ficam grandes e sem se sobrepor', () => {
-    const e = cenario({ peoes: { vermelho: [56, 56, 56, 56], amarelo: [-1, -1, -1, -1] } });
-    const chegados = arrumarPeoes(e)[0]!;
-    chegados.forEach((a, i) => {
-      expect(a.escala).toBeGreaterThanOrEqual(0.65);
-      chegados.slice(i + 1).forEach((b) => {
-        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(0.43 * (a.escala + b.escala) - 0.01);
+  it('até 4 exploradores na mesma casa ficam legíveis, sem se sobrepor', () => {
+    for (const n of [1, 2, 3, 4]) {
+      const lugares = arrumar(Array.from({ length: n }, () => ({ casa: 8, eliminado: false })));
+      lugares.forEach((a, i) => {
+        expect(a.escala).toBeGreaterThanOrEqual(0.7);
+        expect(dist(a, CASAS[8]!)).toBeLessThanOrEqual(0.7);
+        lugares.slice(i + 1).forEach((b) => {
+          expect(dist(a, b)).toBeGreaterThanOrEqual(RAIO_DO_EXPLORADOR * (a.escala + b.escala) - 1e-9);
+        });
       });
-    });
+    }
+  });
+
+  it('quem está sozinho fica no meio da casa e o eliminado some', () => {
+    const [a, b] = arrumar([{ casa: 8, eliminado: false }, { casa: 8, eliminado: true }]);
+    expect(a).toMatchObject({ x: CASAS[8]!.x, z: CASAS[8]!.z, escala: 1 });
+    expect(b!.escala).toBe(0);
+  });
+
+  it('o arco sai do ponto de partida, sobe e cai exatamente no destino', () => {
+    const de = new Vector3(0, 3, 0);
+    const para = new Vector3(5.2, 0.2, -3.1);
+    expect(pontoDoArco(de, para, 4, 0).distanceTo(de)).toBeCloseTo(0);
+    expect(pontoDoArco(de, para, 4, 1).distanceTo(para)).toBeCloseTo(0);
+    expect(pontoDoArco(de, para, 4, 0.5).y).toBeCloseTo(1.6 + 4);
+  });
+
+  it('o estilingue lança para o lado contrário do arrasto, em inteiros', () => {
+    const zero = { x: 0, z: 0 };
+    expect(miraDoEstilingue(zero, { x: -2, z: 0 }, 100, 200)).toEqual({ angulo: 0, forca: 50 });
+    expect(miraDoEstilingue(zero, { x: 0, z: -2 }, 200, 200)).toEqual({ angulo: 90, forca: 100 });
+    expect(miraDoEstilingue(zero, { x: 0, z: 3 }, 900, 200)).toEqual({ angulo: 270, forca: 100 });
+    // 359,7 graus arredonda para 0, nunca 360
+    expect(miraDoEstilingue(zero, { x: -100, z: 0.5 }, 33.4, 200)).toEqual({ angulo: 0, forca: 17 });
+  });
+
+  it('sem arrasto a mira é zero', () => {
+    expect(miraDoEstilingue({ x: 1, z: 1 }, { x: 1, z: 1 }, 0, 200)).toEqual({ angulo: 0, forca: 0 });
+  });
+
+  it('a lava cobre as casas em ordem de avanço, contando os atalhos', () => {
+    expect(ORDEM_DA_LAVA).toHaveLength(CASAS.length);
+    ORDEM_DA_LAVA.slice(1).forEach((id, i) => expect(CASAS[id]!.avanco).toBeGreaterThanOrEqual(CASAS[ORDEM_DA_LAVA[i]!]!.avanco));
+    expect(casasCobertas(-1)).toBe(0);
+    expect(casasCobertas(0)).toBe(1);
+    expect(casasCobertas(1)).toBe(CASAS.length);
+    const meio = ORDEM_DA_LAVA.slice(0, casasCobertas(CASAS[61]!.avanco));
+    expect(meio).toContain(61);
+    expect(meio).not.toContain(30);
   });
 
   it('o dado para com a face sorteada para cima', () => {

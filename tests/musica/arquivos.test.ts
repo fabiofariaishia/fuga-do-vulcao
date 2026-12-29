@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { arquivoDaFaixa, FAIXAS } from '../../src/musica/faixas';
+import { arquivoDaFaixa, FAIXA_TENSAO, FAIXAS } from '../../src/musica/faixas';
 
 const publico = new URL('../../public/', import.meta.url);
 
@@ -9,6 +9,12 @@ describe('arquivos das faixas', () => {
     for (const f of FAIXAS) expect(statSync(new URL(arquivoDaFaixa(f.id), publico)).size).toBeLessThan(1.6e6);
     const ogg = readdirSync(new URL('musicas/', publico)).filter((n) => n.endsWith('.ogg'));
     expect(ogg.sort()).toEqual(FAIXAS.map((f) => `${f.id}.ogg`).sort());
+  });
+
+  it('todas somam até 10 MB, e a de tensão está na lista', () => {
+    const total = FAIXAS.reduce((soma, f) => soma + statSync(new URL(arquivoDaFaixa(f.id), publico)).size, 0);
+    expect(total).toBeLessThan(10e6);
+    expect(FAIXAS.map((f) => f.id)).toContain(FAIXA_TENSAO);
   });
 
   it('os créditos citam título, autor e origem de cada uma', () => {

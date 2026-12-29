@@ -5,6 +5,23 @@ export const CORES: readonly Cor[] = ['vermelho', 'verde', 'amarelo', 'azul'];
 export type Nivel = 'facil' | 'medio' | 'dificil';
 export type Modo = 'aventura' | 'rapido';
 
+/** Roupas do explorador. Todas combinam com os dois corpos; a cor do jogador continua dominante. */
+export const CORPOS = ['feminino', 'masculino'] as const;
+export const CHAPEUS = ['explorador', 'palha', 'bone', 'pirata'] as const;
+export const BLUSAS = ['lisa', 'listrada', 'florida', 'colete'] as const;
+export const PARTES_DE_BAIXO = ['bermuda', 'bermudaBolsos', 'saia', 'saiaPregas'] as const;
+
+export interface Aparencia {
+  corpo: (typeof CORPOS)[number];
+  chapeu: (typeof CHAPEUS)[number];
+  blusa: (typeof BLUSAS)[number];
+  baixo: (typeof PARTES_DE_BAIXO)[number];
+}
+
+export const APARENCIA_PADRAO: Readonly<Aparencia> = {
+  corpo: 'masculino', chapeu: 'explorador', blusa: 'lisa', baixo: 'bermuda',
+};
+
 export interface Participante {
   cor: Cor;
   nome: string;
@@ -12,6 +29,8 @@ export interface Participante {
   tipo: 'humano' | 'maquina';
   /** Só para máquina. */
   nivel?: Nivel;
+  /** Ausente: `APARENCIA_PADRAO`. */
+  aparencia?: Aparencia;
 }
 
 /** As ajudas pensadas para crianças são todas opcionais: cada uma liga e desliga sozinha. */

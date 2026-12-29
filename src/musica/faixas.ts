@@ -17,20 +17,20 @@ const faixa = (id: string, nome: string, titulo: string, autor: string, pagina: 
   ({ id, nome, titulo, autor, pagina: `https://opengameart.org/${pagina}` });
 
 export const FAIXAS: readonly Faixa[] = [
-  faixa('fogueira', 'Fogueira', 'A Small Fire Will Do', 'Trex0n', 'content/a-small-fire-will-do-calming-loop'),
-  faixa('violao', 'Violão', 'Etirwer', 'Kistol', 'content/etirwer'),
-  faixa('sossego', 'Sossego', 'Relax Background 1', 'joaquinton', 'content/relaxbackground1'),
-  faixa('neve', 'Neve', 'Snow Theme', 'Cleyton Kauffman', 'content/snow-theme'),
-  faixa('caixinha', 'Caixinha de música', 'Cute Tune', 'Aureolus_Omicron', 'node/136996'),
-  faixa('polca', 'Polca alegre', 'Happy Polka', 'Aureolus_Omicron', 'node/136996'),
-  faixa('infancia', 'Amigos de infância', 'Childhood Friends', 'Juhani Junkala', 'node/73693'),
-  faixa('paz', 'Dias de paz', 'Peaceful Days', 'Juhani Junkala', 'node/73693'),
-  faixa('areia', 'Castelos de areia', 'Sand Castles', 'Juhani Junkala', 'node/73693'),
-  faixa('verao', 'Lembranças de verão', 'Summer Memories', 'Juhani Junkala', 'node/73693'),
-  faixa('inocencia', 'Inocência', 'Innocence', 'Juhani Junkala', 'node/73693'),
+  faixa('ilha', 'Ilha tropical', 'Tropical Island', 'Juhani Junkala', 'content/jrpg-pack-1-exploration'),
+  faixa('selva', 'Festa na selva', 'Joyful Jungle', 'MintoDog', 'content/joyful-jungle'),
+  faixa('piratas', 'Navio pirata', "Pirate's Orchestra", 'Dizzy Crow', 'content/pirates-orchestra-208'),
+  faixa('trilha', 'Trilha na mata', 'Grasslands', 'Juhani Junkala', 'content/jrpg-pack-1-exploration'),
+  faixa('tesouro', 'Caça ao tesouro', 'Treasure Hunter', 'TAD', 'content/treasure-hunter'),
+  faixa('bambu', 'Tambores de bambu', 'Bamboo Blitz', 'Tsorthan Grove', 'content/bamboo-blitz'),
+  faixa('espreita', 'Pé ante pé', 'Sneaking Around', 'Juhani Junkala', 'content/jrpg-pack-1-exploration'),
+  faixa('lava', 'Corrida da lava', 'Determined Pursuit', 'Emma_MA', 'content/determined-pursuit-epic-orchestra-loop'),
 ];
 
-/** Escolha especial: todas, em ordem embaralhada. */
+/** Escolha especial: todas menos a de tensão, em ordem embaralhada. */
 export const VARIAR = 'variar';
+
+/** Toca quando a lava está perto (`Musica.tensao`). */
+export const FAIXA_TENSAO = 'lava';
 
 export const arquivoDaFaixa = (id: string): string => `musicas/${id}.ogg`;

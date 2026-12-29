@@ -58,10 +58,10 @@ describe('controles', () => {
   });
 
   it('"Sem música" desliga e guarda a faixa; escolher outra liga', () => {
-    const sem = comEscolha({ ...base, faixa: 'paz' }, SEM_MUSICA);
-    expect(sem).toMatchObject({ musica: false, faixa: 'paz' });
+    const sem = comEscolha({ ...base, faixa: 'selva' }, SEM_MUSICA);
+    expect(sem).toMatchObject({ musica: false, faixa: 'selva' });
     expect(escolhaAtual(sem)).toBe(SEM_MUSICA);
-    expect(comEscolha(sem, 'neve')).toMatchObject({ musica: true, faixa: 'neve' });
+    expect(comEscolha(sem, 'bambu')).toMatchObject({ musica: true, faixa: 'bambu' });
     expect(escolhaAtual(comEscolha(sem, VARIAR))).toBe(VARIAR);
   });
 
@@ -71,7 +71,7 @@ describe('controles', () => {
     expect(escolhaVizinha(VARIAR, 1, ids)).toBe('a');
     expect(escolhaVizinha('b', 1, ids)).toBe(SEM_MUSICA);
     expect(escolhaVizinha(SEM_MUSICA, -1, ids)).toBe('b');
-    expect([nomeDaEscolha(SEM_MUSICA), nomeDaEscolha(VARIAR), nomeDaEscolha('paz')]).toEqual(['Sem música', 'Variar', 'Dias de paz']);
+    expect([nomeDaEscolha(SEM_MUSICA), nomeDaEscolha(VARIAR), nomeDaEscolha('selva')]).toEqual(['Sem música', 'Variar', 'Festa na selva']);
   });
 
   it('a fila embaralhada toca todas antes de repetir e não repete a anterior', () => {

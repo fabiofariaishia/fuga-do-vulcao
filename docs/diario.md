@@ -9,3 +9,9 @@
 - **Pendente, pedido do usuário:** renomear a pasta raiz para `fuga-do-vulcao`. Só depois de juntar as frentes e remover os worktrees, com a sessão do Claude fechada (hoje a pasta está em uso pela sessão e pelos agentes).
 - O usuário liberou o tablet (serial 9txkzppjob49cy9d) e vai mantê-lo conectado. Na Onda 1, só a frente cena o usa, para medir quadros.
 - Plano 001 entregue e gravado; alertas aceitos e contratos ajustados. Começam já as Ondas 3A (oráculo, `../jogo_tabuleiro-oraculo`) e 4 (Android, `../jogo_tabuleiro-android`). Cuidado: `D:/emuladores/parar.ps1` derruba o adb do tablet.
+- Frente música juntada no `main`: 8 faixas CC0 de aventura e `tensao()`. Ninguém ouviu ainda; o que conferir está em `docs/musica.md`. Na junção, trocar a faixa `paz` por `selva` em `tests/ui/armazenamento.test.ts:45`.
+- Frente telas juntada no `main` (92 testes de telas e música). Capturas reais em `docs/telas/` para o usuário aprovar.
+- Onda 4 (Android) juntada: ícone, abertura, botão voltar pronto para ligar, backup desligado. APK completo depende da partida.
+- Pedido do usuário: bonecos personalizáveis (corpo, chapéu, blusa, bermuda ou saia). Contrato no `main`; em execução nas frentes cena, telas e partida. Plano 001 aprovado pelo checker.
+- Frente cena juntada (37 testes; no Chrome do tablet, 60 quadros por segundo, mediana 16,7 ms). Frente partida pronta com motor e cena falsos (163 testes), trocando agora pela cena real. Roupas dos bonecos: sempre na cor do boneco (usuário).
+- Motor juntado no `main` em versão intermediária (`add9d16`): 95 testes passam; falha só a comparação de força dos robôs, em ajuste na frente regras. Partida e oráculo já podem usá-lo.

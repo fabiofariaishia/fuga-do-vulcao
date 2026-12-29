@@ -1,6 +1,6 @@
 /** A música de fundo. Falha de áudio ou de arquivo vira silêncio, nunca erro na partida. */
 import { criarFila } from './escolha';
-import { arquivoDaFaixa, FAIXAS, VARIAR } from './faixas';
+import { arquivoDaFaixa, FAIXA_TENSAO, FAIXAS, VARIAR } from './faixas';
 import { ganhoDaMusica } from './volume';
 
 export interface AjustesDaMusica {
@@ -19,6 +19,8 @@ export interface Musica {
   definir(ajustes: AjustesDaMusica): void;
   /** O primeiro toque já veio. `forcado`: a página anterior já estava tocando. */
   liberar(forcado?: boolean): void;
+  /** Lava por perto: passa para a faixa de tensão e depois volta à escolhida, sem mexer na escolha. */
+  tensao(ligada: boolean): void;
   /** Um pouco mais baixa, para a comemoração. */
   abaixar(abaixada: boolean): void;
   suspender(): void;
@@ -38,12 +40,15 @@ export interface OpcoesMusica {
   tocada?: () => boolean;
   faixas?: readonly string[];
   aleatorio?: () => number;
+  faixaDeTensao?: string;
 }
 
 const ENTRADA = 0.8;
 const SAIDA = 0.4;
 /** Mistura entre uma faixa e a seguinte, no modo "Variar". */
 const CRUZA = 3;
+/** Mistura na ida e na volta da faixa de tensão. */
+const PASSAGEM = 2;
 const NA_VITORIA = 0.45;
 const GESTOS = ['pointerdown', 'pointerup', 'keydown'];
 
@@ -67,7 +72,9 @@ export function criarMusica(opcoes: OpcoesMusica = {}): Musica {
   const criarContexto = opcoes.criarContexto ?? (() => new AudioContext());
   const carregar = opcoes.carregar ?? baixar;
   const tocada = opcoes.tocada ?? (() => true);
-  const faixas = opcoes.faixas ?? FAIXAS.map((f) => f.id);
+  const faixaDeTensao = opcoes.faixaDeTensao ?? FAIXA_TENSAO;
+  // a de tensão fica fora do "Variar", para não soar como alarme falso
+  const faixas = opcoes.faixas ?? FAIXAS.map((f) => f.id).filter((id) => id !== faixaDeTensao);
   const proximaDaFila = criarFila(faixas, opcoes.aleatorio);
   const alvo = opcoes.alvoDeDesbloqueio ?? null;
 
@@ -86,6 +93,11 @@ export function criarMusica(opcoes: OpcoesMusica = {}): Musica {
   /** Invalida cargas que ficaram para trás. */
   let geracao = 0;
   let retomada: Posicao | null = null;
+  let tensa = false;
+  /** Onde a escolhida estava quando a tensão entrou. */
+  let antesDaTensao: Posicao | null = null;
+  /** A próxima troca é a ida ou a volta da tensão. */
+  let suave = false;
   const guardadas = new Map<string, Promise<AudioBuffer>>();
 
   const ignorar = () => {};
@@ -154,16 +166,18 @@ export function criarMusica(opcoes: OpcoesMusica = {}): Musica {
     return toque;
   }
 
-  function silenciar(toque: Toque | null): void {
+  function silenciar(toque: Toque | null, saida = SAIDA): void {
     if (!toque || !audio) return;
     try {
       const agora = audio.contexto.currentTime;
       const { gain } = toque.ganho;
       const valor = gain.value;
       gain.cancelScheduledValues(agora);
+      // a que só estava agendada nem chega a soar
+      if (toque.zero > agora) return toque.fonte.stop(agora);
       gain.setValueAtTime(valor, agora);
-      gain.linearRampToValueAtTime(0, agora + SAIDA);
-      toque.fonte.stop(agora + SAIDA);
+      gain.linearRampToValueAtTime(0, agora + saida);
+      toque.fonte.stop(agora + saida);
     } catch {
       // fonte já encerrada
     }
@@ -172,11 +186,12 @@ export function criarMusica(opcoes: OpcoesMusica = {}): Musica {
   function parar(): void {
     geracao++;
     carregando = null;
+    suave = false;
     const onde = posicao();
     if (onde) retomada = onde;
     const antigos = [atual, proxima];
     atual = proxima = null;
-    antigos.forEach(silenciar);
+    antigos.forEach((t) => silenciar(t));
   }
 
   /** No "Variar", a seguinte fica agendada no relógio do áudio: minimizar não atrapalha. */
@@ -204,7 +219,7 @@ export function criarMusica(opcoes: OpcoesMusica = {}): Musica {
     if (!ajustes.musica) return parar();
     if (!liberada || suspensa || !ligar()) return;
     aplicarVolume();
-    const escolha = ajustes.faixa;
+    const escolha = tensa ? faixaDeTensao : ajustes.faixa;
     const variando = escolha === VARIAR;
     if (carregando === escolha || falhou === escolha) return;
     if (atual && atual.variando === variando && (variando || atual.id === escolha)) {
@@ -213,21 +228,31 @@ export function criarMusica(opcoes: OpcoesMusica = {}): Musica {
         geracao++;
         carregando = null;
       }
+      suave = false;
+      if (!tensa) antesDaTensao = null;
       return;
     }
     const g = ++geracao;
     carregando = escolha;
-    const id = variando ? (retomada && faixas.includes(retomada.faixa) ? retomada.faixa : proximaDaFila(atual?.id)) : escolha;
+    const volta = (!tensa && antesDaTensao) || retomada;
+    const id = variando ? (volta && faixas.includes(volta.faixa) ? volta.faixa : proximaDaFila(atual?.id)) : escolha;
     buffer(id)
       .then((dados) => {
         if (g !== geracao) return;
         carregando = null;
+        // lido agora, com a escolhida ainda tocando
+        if (tensa) antesDaTensao ??= posicao() ?? retomada;
+        else if (antesDaTensao) {
+          retomada = antesDaTensao;
+          antesDaTensao = null;
+        }
         const antigos = [atual, proxima];
         atual = proxima = null;
-        antigos.forEach(silenciar);
+        antigos.forEach((t) => silenciar(t, suave ? PASSAGEM : SAIDA));
         const deslocamento = retomada?.faixa === id ? retomada.segundos % dados.duration : 0;
         retomada = null;
-        atual = criarToque(id, dados, audio!.contexto.currentTime, deslocamento, ENTRADA, variando);
+        atual = criarToque(id, dados, audio!.contexto.currentTime, deslocamento, suave ? PASSAGEM : ENTRADA, variando);
+        suave = false;
         if (variando) agendarProxima(atual);
         esquecer();
       })
@@ -240,6 +265,8 @@ export function criarMusica(opcoes: OpcoesMusica = {}): Musica {
 
   function posicao(): Posicao | null {
     if (!atual || !audio) return null;
+    // para "jogar de novo" e para religar, o que vale é a escolhida
+    if (atual.id === faixaDeTensao && antesDaTensao) return antesDaTensao;
     const passado = Math.max(0, audio.contexto.currentTime - atual.zero);
     return { faixa: atual.id, segundos: passado % atual.duracao };
   }
@@ -261,6 +288,13 @@ export function criarMusica(opcoes: OpcoesMusica = {}): Musica {
       sincronizar();
     },
     liberar,
+    tensao(ligada) {
+      if (ligada === tensa) return;
+      tensa = ligada;
+      suave = true;
+      falhou = null;
+      sincronizar();
+    },
     abaixar(sim) {
       abaixada = sim;
       aplicarVolume();

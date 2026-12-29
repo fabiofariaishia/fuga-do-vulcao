@@ -27,7 +27,7 @@ function montar(opcoes: { falha?: boolean; tocada?: boolean } = {}) {
   });
   const alvo = new EventTarget();
   const gesto = { tocada: opcoes.tocada ?? true };
-  const musica = criarMusica({ criarContexto, carregar, alvoDeDesbloqueio: alvo, tocada: () => gesto.tocada, faixas: ['a', 'b', 'c'], aleatorio: () => 0 });
+  const musica = criarMusica({ criarContexto, carregar, alvoDeDesbloqueio: alvo, tocada: () => gesto.tocada, faixas: ['a', 'b', 'c'], faixaDeTensao: 'lava', aleatorio: () => 0 });
   const tocar = () => (alvo.dispatchEvent(new Event('pointerup')), assentar());
   return { contexto, criarContexto, carregar, musica, tocar, gesto };
 }
@@ -213,5 +213,119 @@ describe('jogar de novo', () => {
     musica.liberar(true);
     await assentar();
     expect(inicio).toHaveBeenCalledWith(expect.any(Number), 42);
+  });
+});
+
+describe('tensão da lava', () => {
+  /** Anota o arquivo e o ponto de partida de cada fonte criada daqui em diante. */
+  async function tocando(faixa = 'a', falhaNaTensao = false) {
+    const t = montar();
+    const pontos: number[] = [];
+    const criar = t.contexto.createBufferSource.bind(t.contexto);
+    t.contexto.createBufferSource = () => {
+      const no = criar();
+      const start = no.start.bind(no);
+      no.start = (quando?: number, ponto?: number) => (pontos.push(ponto ?? 0), start(quando));
+      return no;
+    };
+    if (falhaNaTensao) t.carregar.mockImplementation(async (arquivo) => {
+      if (arquivo.includes('lava')) throw new Error('sumiu');
+      return new ArrayBuffer(100);
+    });
+    t.musica.definir({ ...LIGADA, faixa });
+    await t.tocar();
+    await assentar();
+    const carregadas = () => t.carregar.mock.calls.map(([arquivo]) => arquivo);
+    const tensao = async (ligada: boolean) => (t.musica.tensao(ligada), await assentar(), await assentar());
+    return { ...t, pontos, carregadas, tensao };
+  }
+
+  it('passa suave para a faixa de tensão, em repetição, e volta à escolhida do mesmo ponto', async () => {
+    const { contexto, carregadas, pontos, tensao } = await tocando();
+    contexto.currentTime = 30;
+    await tensao(true);
+    expect(carregadas().at(-1)).toBe('musicas/lava.ogg');
+    const [primeira, lava] = contexto.musicas;
+    expect(lava!.loop).toBe(true);
+    expect(primeira!.fim).toBeGreaterThanOrEqual(31.5);
+    expect((lava!.destinos[0] as NoFalso).gain.eventos.at(-1)).toMatchObject({ valor: 1 });
+    contexto.currentTime = 50;
+    await tensao(false);
+    expect(contexto.musicas).toHaveLength(3);
+    expect(lava!.fim).toBeGreaterThanOrEqual(51.5);
+    expect(pontos).toEqual([0, 0, 30]);
+  });
+
+  it('pedir de novo o mesmo estado não recomeça nada', async () => {
+    const { contexto, tensao } = await tocando();
+    await tensao(true);
+    await tensao(true);
+    expect(contexto.musicas).toHaveLength(2);
+  });
+
+  it('desligar a tensão antes de a faixa carregar fica na escolhida', async () => {
+    const { musica, contexto } = await tocando();
+    musica.tensao(true);
+    musica.tensao(false);
+    await assentar();
+    expect(contexto.musicas).toHaveLength(1);
+    expect(contexto.musicas[0]!.fim).toBeNull();
+  });
+
+  it('trocar a escolha durante a tensão não a interrompe e vale na volta', async () => {
+    const { musica, contexto, carregadas, pontos, tensao } = await tocando();
+    contexto.currentTime = 30;
+    await tensao(true);
+    musica.definir({ ...LIGADA, faixa: 'b' });
+    await assentar();
+    expect(contexto.musicas).toHaveLength(2);
+    await tensao(false);
+    expect(carregadas().at(-1)).toBe('musicas/b.ogg');
+    expect(pontos.at(-1)).toBe(0);
+  });
+
+  it('com a música desligada não toca; ao religar, entra na tensão e depois volta ao ponto', async () => {
+    const { musica, contexto, carregadas, pontos, tensao } = await tocando();
+    contexto.currentTime = 30;
+    await tensao(true);
+    musica.definir({ ...LIGADA, musica: false });
+    contexto.currentTime = 40;
+    musica.definir(LIGADA);
+    await assentar();
+    expect(carregadas().filter((a) => a.includes('lava'))).toHaveLength(1);
+    expect(contexto.musicas.at(-1)!.fim).toBeNull();
+    await tensao(false);
+    expect(pontos.at(-1)).toBe(30);
+  });
+
+  it('no "Variar", volta à faixa que tocava e segue a fila', async () => {
+    const { contexto, carregadas, pontos, tensao } = await tocando('variar');
+    const antes = carregadas()[0]!;
+    contexto.currentTime = 30;
+    await tensao(true);
+    const [primeira, agendada, lava] = contexto.musicas;
+    expect(primeira!.fim).not.toBeNull();
+    expect(agendada!.fim).not.toBeNull();
+    expect(lava!.loop).toBe(true);
+    await tensao(false);
+    expect(pontos[3]).toBe(30);
+    expect(contexto.musicas[3]!.loop).toBeFalsy();
+    expect(contexto.musicas).toHaveLength(5);
+    expect(carregadas().filter((a) => a === antes).length).toBeGreaterThan(0);
+  });
+
+  it('a posição guardada para "jogar de novo" é a da escolhida, não a da tensão', async () => {
+    const { musica, contexto, tensao } = await tocando();
+    contexto.currentTime = 30;
+    await tensao(true);
+    contexto.currentTime = 70;
+    expect(musica.posicao()).toEqual({ faixa: 'a', segundos: 30 });
+  });
+
+  it('se o arquivo de tensão falhar, a escolhida continua', async () => {
+    const { contexto, tensao } = await tocando('a', true);
+    await tensao(true);
+    expect(contexto.musicas).toHaveLength(1);
+    expect(contexto.musicas[0]!.fim).toBeNull();
   });
 });

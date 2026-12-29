@@ -7,10 +7,13 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verificar": "tsc --noEmit && vitest run && vite build",
+    "android": "npm run build && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "8.7.2",
+    "@capacitor/app": "8.1.3",
     "@capacitor/core": "8.7.2",
     "three": "^0.188.0"
   },

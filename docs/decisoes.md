@@ -8,9 +8,10 @@ Registradas em 29/12/2026. Itens com "(usuário)" foram pedidos ou escolhidos po
 - **Tecnologia:** cópia da base do Ludo 3D (Three.js + TypeScript + Vite + Capacitor) em repositório separado; o Ludo não é alterado (usuário). Origem: commit `e376e36` do repositório `ludo-3d`.
 - **Partida:** todos no mesmo aparelho, sem internet, mas pronta para online depois (usuário). O motor não conhece tela, 3D, relógio nem `Math.random`; estado e ações são JSON.
 - **Participantes:** 2 a 4, qualquer mistura de pessoas e robôs, pelo menos 1 pessoa. Nome digitado direto; até 4 jogadores cadastrados. Robôs fácil, médio e difícil (usuário).
+- **Bonecos personalizáveis (usuário, 29/12/2026):** corpo feminino ou masculino e 4 opções de chapéu, de blusa e de parte de baixo (duas bermudas e duas saias), livres para os dois corpos. As roupas usam sempre a cor padrão do boneco, sem escolha de cor (usuário). Vale para quem é cadastrado e para quem só digita o nome; robôs recebem roupas variadas.
 - **Som:** botões separados no tabuleiro para ligar e desligar efeitos e música, e dois volumes independentes (usuário). A música muda para faixas de **aventura**, escolhidas sem precisar de confirmação dele (usuário, 29/12/2026); as do Ludo saem. Só licença que permita uso comercial e redistribuição (de preferência CC0).
 - **Também do Ludo (usuário):** salvar e retomar a partida, zoom por pinça com volta à vista padrão, em pé e deitado, APK agora e loja depois.
-- **Tablet:** testes no aparelho ficam para depois; ele está em uso com o Ludo (usuário).
+- **Tablet:** Redmi Pad 2 liberado para testes durante o desenvolvimento (usuário, 29/12/2026). A sessão do Ludo usa o mesmo aparelho: uma frente por vez, sem mexer no app do Ludo nem interromper quem estiver jogando.
 - **Marcas:** Fireball Island, Jumanji e Mario Party serviram só de inspiração. Nomes, textos, personagens e arte são nossos.
 
 ## Regras
@@ -49,3 +50,15 @@ Registradas em 29/12/2026. Itens com "(usuário)" foram pedidos ou escolhidos po
 - **Partidas salvas:** subir `versao` em `src/shared/retomada.ts` sempre que `CASAS` mudar.
 - **Todas as pessoas eliminadas:** a partida oferece "Ver até o fim" ou "Sair".
 - **Lava perto (`tensao`):** ligada quando a lava já subiu e alguma pessoa está a até 6 casas dela.
+
+### Complemento (revisão do checker, 29/12/2026; prevalece sobre o texto acima)
+
+1. **Botas e chegada:** com chegada exata, se passarem do barco a pessoa fica onde está, a carta é gasta, sai `passouDoBarco` e ela ainda lança o dado. Botas que chegam ao barco vencem.
+2. **Botas não ativam a casa nem a banana** em que param.
+3. **Lava num atalho:** quem está no atalho foge pelo próprio atalho (`proximas[0]`) até a primeira casa descoberta.
+4. **Bola lançada pelo vulcão (erupção):** só o escudo defende. Com `castigosLeves`, cada um é atingido no máximo uma vez por erupção.
+5. **Banana:** só vale para quem termina ali a própria jogada (dado, catapulta ou cipó), não para quem foi empurrado. Mesmo defendida pelo escudo, a casca some e a casa não faz efeito.
+6. **Troca:** as defesas só agem quando o alvo perderia terreno. Quem está preso e usa a troca se solta.
+7. **Macaco:** a carta vai para o último colocado.
+8. **Desmorona:** só conta quem para na casa; atravessar não a derruba.
+9. **Fim:** se a lava pega todos juntos, o vencedor pode estar em casa coberta.
