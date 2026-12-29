@@ -62,3 +62,8 @@ Registradas em 29/12/2026. Itens com "(usuário)" foram pedidos ou escolhidos po
 7. **Macaco:** a carta vai para o último colocado.
 8. **Desmorona:** só conta quem para na casa; atravessar não a derruba.
 9. **Fim:** se a lava pega todos juntos, o vencedor pode estar em casa coberta.
+10. **Limite de 4 casas na troca e no redemoinho:** nunca deixa a pessoa pior do que a troca deixaria. Se a conta do limite cair atrás do lugar da troca, vale o lugar da troca (da 65 para a 37, fica na 37).
+11. **No templo:** ataque em quem está na casa 0 não gasta defesa nem dá proteção, porque não há para onde recuar; a banana não pode ser deixada ali.
+12. **Troca entre dois na mesma casa** não é oferecida.
+13. **Ordem de jogada:** a lista de jogadores é girada para começar por quem foi sorteado.
+14. **Eventos:** quem voa tem no `caminho` só o destino; casa que desmorona não emite `caiu`; não há `passouVez` quando o jogo acaba; o vencedor não recebe `eliminado` quando a lava pega todos.
