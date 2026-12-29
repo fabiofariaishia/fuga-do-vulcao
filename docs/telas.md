@@ -26,10 +26,8 @@ interface ItemCatalogo { nome: string; texto: string; tom: 'bom' | 'ruim' | 'neu
 - Editor (`componentes/editor-boneco.ts`): abre no cartão de cada pessoa em "Nova partida" e no cadastro. Cadastrado guarda em `Jogador.aparencia`; quem só digita o nome, na montagem lembrada (`Rascunho.aparencias`).
 - Robôs: `aparenciasDosRobos` veste cada um com o que menos se repete; é determinístico, para o cartão mostrar o que vai para o jogo.
 - Desenho pequeno e miniaturas: `exploradorSVG(cor, aparencia)` em `desenhos.ts`.
-- Prévia grande: `src/scene/boneco.ts`, carregada só quando o editor abre; sem WebGL fica o SVG. Há um só canvas, reaproveitado. **O desenho 3D ainda é provisório e não muda com a roupa.**
+- Prévia grande: `src/scene/boneco.ts`, carregada só quando o editor abre; sem WebGL fica o SVG. Há um só canvas, reaproveitado.
 
 ## Capturas
 
 `node scripts/capturas-telas.mjs` (porta 5312) percorre as telas em 1280x800, 800x1280, 412x915 e 915x412, grava em `docs/telas/` e falha com erro no console, rolagem horizontal, alvo menor que 48 px ou texto cortado. Depois, `python scripts/compactar-capturas.py`. O save de "Continuar" é simulado.
-
-Os efeitos sonoros não têm prévia nas telas: `src/efeitos` ainda usa o tabuleiro do Ludo.

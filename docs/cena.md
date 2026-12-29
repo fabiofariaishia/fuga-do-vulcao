@@ -21,7 +21,7 @@
 - A bola de fogo voa por 1 s na velocidade normal; a explosão vem no fim do voo, não no instante do aviso.
 - `casaNoPonto` e `jogadorNoPonto` só devolvem o que está destacado.
 - O dado fica numa bandeja no mar, com a borda na cor de quem joga.
-- `casas.ts` trata a casa desmoronada como buraco por conta própria. Quando o motor existir, trocar por `tipoAtual`.
+- `casas.ts` trata a casa desmoronada como buraco por conta própria.
 
 ## Bonecos personalizáveis
 

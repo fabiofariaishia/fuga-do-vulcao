@@ -14,7 +14,7 @@ Condução da partida (`src/partida`), HUD, sons (`src/efeitos`), continuar part
 
 ## Botão voltar e Esc
 
-`src/plataforma/voltar.ts` (trazido do Ludo): o `<dialog>` aberto fecha primeiro. Nas telas internas volta ao início; no início, o app vai para segundo plano. Na partida (`src/partida/voltar.ts`): com o fim decidido vai ao menu; fecha a janela, o painel de som ou a faixa; na mira não cancela nada; senão, pergunta "Sair da partida?".
+`src/plataforma/voltar.ts` (trazido do Ludo): o `<dialog>` aberto fecha primeiro. Nas telas internas volta ao início; no início, o app vai para segundo plano. Na partida (`src/partida/voltar.ts`): com o fim decidido vai ao menu; fecha a janela, o painel de som ou a faixa; desiste da carta escolhida; na mira não cancela nada; senão, pergunta "Sair da partida?".
 
 ## Som
 
