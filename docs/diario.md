@@ -7,7 +7,7 @@
 - Repositório: https://github.com/fabiofariaishia/fuga-do-vulcao (público). Frentes em `../jogo_tabuleiro-{regras,cena,telas,partida,musica}`, uma branch cada.
 - Onda 1 em execução por cinco agentes (regras, cena, telas, partida, música), mais o planner escrevendo o plano 001 e revisando os contratos. Regras comuns em `planos/001-FUGA-DO-VULCAO/agentes/regras-comuns.md`. Vigia de 20 minutos armado.
 - **Pendente, pedido do usuário:** renomear a pasta raiz para `fuga-do-vulcao`. Só depois de juntar as frentes e remover os worktrees, com a sessão do Claude fechada (hoje a pasta está em uso pela sessão e pelos agentes).
-- O usuário liberou o tablet (serial 9txkzppjob49cy9d) e vai mantê-lo conectado. Na Onda 1, só a frente cena o usa, para medir quadros.
+- O usuário liberou o tablet e vai mantê-lo conectado. Na Onda 1, só a frente cena o usa, para medir quadros.
 - Plano 001 entregue e gravado; alertas aceitos e contratos ajustados. Começam já as Ondas 3A (oráculo, `../jogo_tabuleiro-oraculo`) e 4 (Android, `../jogo_tabuleiro-android`). Cuidado: `D:/emuladores/parar.ps1` derruba o adb do tablet.
 - Frente música juntada no `main`: 8 faixas CC0 de aventura e `tensao()`. Ninguém ouviu ainda; o que conferir está em `docs/musica.md`. Na junção, trocar a faixa `paz` por `selva` em `tests/ui/armazenamento.test.ts:45`.
 - Frente telas juntada no `main` (92 testes de telas e música). Capturas reais em `docs/telas/` para o usuário aprovar.
@@ -22,3 +22,4 @@
 - Partida real juntada: Rápido e Aventura jogados até a vitória só com toques no Chrome, 583 testes, build ok. Em andamento: trilha com menos buracos (regras) e retoques da HUD (partida). Depois: APK, emulador e tablet.
 - Trilha final juntada (7 buracos, 20 casas comuns, Aventura 8,6 min e Rápido 4,8 min de mediana). Suíte: 589 testes. APK de depuração gerado às 20h02 (12,5 MB). Teste no emulador em andamento. Tablet: Ludo em primeiro plano; perguntado à sessão do Ludo quando fica livre.
 - 20h13: emulador aprovou o APK (docs/emulador.md); corrigidos a faixa branca do recorte e o voltar com carta escolhida (590 testes). Instalação no tablet: o HyperOS pediu confirmação na tela e expirou (INSTALL_FAILED_USER_RESTRICTED); **precisa de um toque do usuário**. Em andamento: medição pelo Chrome do tablet, verificação final e manual.
+- Verificação final: base aprovada, com correções em andamento na frente partida (toque duplo na carta, texto da vitória pela lava, tempo do texto da bola de fogo, créditos e outras). O número de série do tablet saiu deste diário, mas continua no histórico do repositório público; reescrever o histórico é decisão do usuário.

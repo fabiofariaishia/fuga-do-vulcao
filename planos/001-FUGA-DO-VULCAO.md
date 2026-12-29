@@ -95,7 +95,7 @@ Li o código do `main` (`ec02665`) e o andamento dos cinco worktrees, que mudam 
 - **Áudio:** o WebView já libera som sem toque (`Bridge.java:650`).
 - **Internet:** o Ludo abre no tablet sem essa permissão, e o manifesto daqui também não a tem.
 - **Ícone e abertura** ainda são os do Capacitor.
-- **Ambiente:** `JAVA_HOME` (JDK 21) e `GRADLE_USER_HOME` (`D:\gradle_home`) estão definidos; `ANDROID_HOME` não. O SDK 36 está em `C:\Users\fabio\AppData\Local\Android\Sdk`.
+- **Ambiente:** `JAVA_HOME` (JDK 21) e `GRADLE_USER_HOME` (`D:\gradle_home`) estão definidos; `ANDROID_HOME` não. O SDK 36 está na pasta padrão do usuário.
 - **Desempenho no Ludo:** o gargalo era o preenchimento de pixels. `MeshLambertMaterial` no tabuleiro levou a mediana de 22,3 para 11,2 ms.
 - **`D:\emuladores\parar.ps1` executa `adb kill-server`**, o que derruba a conexão do tablet em uso pelo Ludo. Não usar.
 
