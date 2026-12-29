@@ -1,0 +1,28 @@
+# Decisões
+
+Registradas em 29/12/2026. Itens com "(usuário)" foram pedidos ou escolhidos por ele; os demais são do orquestrador e podem mudar.
+
+## Produto
+
+- **Jogo:** Fuga do Vulcão, escolhido entre quatro conceitos (usuário). Emocionante, claro, para família e crianças, com casas e cartas de bônus e de prejuízo (usuário).
+- **Tecnologia:** cópia da base do Ludo 3D (Three.js + TypeScript + Vite + Capacitor) em repositório separado; o Ludo não é alterado (usuário). Origem: commit `e376e36` do repositório `ludo-3d`.
+- **Partida:** todos no mesmo aparelho, sem internet, mas pronta para online depois (usuário). O motor não conhece tela, 3D, relógio nem `Math.random`; estado e ações são JSON.
+- **Participantes:** 2 a 4, qualquer mistura de pessoas e robôs, pelo menos 1 pessoa. Nome digitado direto; até 4 jogadores cadastrados. Robôs fácil, médio e difícil (usuário).
+- **Som:** botões separados no tabuleiro para ligar e desligar efeitos e música, e dois volumes independentes (usuário). A música muda para faixas de **aventura**, escolhidas sem precisar de confirmação dele (usuário, 29/12/2026); as do Ludo saem. Só licença que permita uso comercial e redistribuição (de preferência CC0).
+- **Também do Ludo (usuário):** salvar e retomar a partida, zoom por pinça com volta à vista padrão, em pé e deitado, APK agora e loja depois.
+- **Tablet:** testes no aparelho ficam para depois; ele está em uso com o Ludo (usuário).
+- **Marcas:** Fireball Island, Jumanji e Mario Party serviram só de inspiração. Nomes, textos, personagens e arte são nossos.
+
+## Regras
+
+- Cada um tem **um** explorador, do templo ao pé do vulcão até o barco. Quem chega primeiro vence.
+- Na vez: pode usar **uma** carta e lança o dado; anda e a casa em que parar faz efeito. Só a casa final da jogada e a de uma catapulta ou cipó contam (sem corrente infinita: no máximo 3 efeitos por jogada).
+- **Casas boas:** catapulta (+5), cipó (atalho), dado dourado (dois dados na próxima vez), escudo, baú (carta), joga de novo.
+- **Casas ruins:** buraco (volta 4), areia movediça (só sai com par; na 3ª tentativa sai de qualquer jeito), redemoinho (troca com o último), desmorona (quem pisa passa, depois vira buraco), macaco (rouba uma carta e dá a quem está atrás).
+- **Casas do vulcão:** o jogador **mira e lança uma bola de fogo, escolhendo direção e força** (usuário). Atingido recua 3 casas; escudo ou "Nem vem!" defendem.
+- **Casa de evento:** terremoto (todos voltam 2), chuva de cartas, vento (todos avançam 2), erupção (três bolas de fogo ao acaso).
+- **Bifurcações:** dois atalhos curtos e perigosos.
+- **Cartas (até 3 na mão, abertas):** botas, dado duplo, dado escolhido, troca, ímã, casca de banana, bola de fogo e "Nem vem!".
+- **Lava:** depois de algumas rodadas sobe a cada rodada a partir do templo. Alcançou alguém: perde uma carta e corre para a frente da lava, ou sai do jogo, conforme a opção. É o que garante o fim da partida.
+- **Modos:** Aventura (10 a 15 minutos com 4 jogadores) e **Rápido** (usuário; cerca de 5 minutos: todos começam adiantados, com uma carta, e o vulcão acorda antes). Tempos a confirmar por simulação.
+- **Ajudas para crianças são opções** (usuário), em `Ajudas` de `src/shared/config.ts`, com três pacotes: Crianças, Família (padrão) e Desafio.
