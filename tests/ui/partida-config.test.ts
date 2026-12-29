@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CORES, REGRAS_PADRAO, urlDaPartida, type Cor } from '../../src/shared/config';
+import { AJUDAS, CORES, REGRAS_PADRAO, urlDaPartida, type Cor } from '../../src/shared/config';
 import type { Jogador } from '../../src/ui/armazenamento';
-import { contar, distribuirAssentos, limparNome, montarConfig, regrasDoModo, type Assento, type Rascunho } from '../../src/ui/partida-config';
+import { comEstilo, comModo, contar, distribuirAssentos, estiloDe, limparNome, montarConfig, regrasDoModo, type Assento, type Rascunho } from '../../src/ui/partida-config';
 
 const ana: Jogador = { id: 'a', nome: 'Ana', avatar: '🦊', corPreferida: 'azul' };
 const beto: Jogador = { id: 'b', nome: 'Beto', avatar: '🐼', corPreferida: 'azul' };
@@ -10,7 +10,7 @@ const humano = (jogadorId: string | null = null): Assento => ({ tipo: 'humano', 
 const maquina: Assento = { tipo: 'maquina', nivel: 'medio' };
 
 function rascunho(assentos: Partial<Record<Cor, Assento>>): Rascunho {
-  return { assentos: { vermelho: vazio, verde: vazio, amarelo: vazio, azul: vazio, ...assentos }, regras: regrasDoModo('classico') };
+  return { assentos: { vermelho: vazio, verde: vazio, amarelo: vazio, azul: vazio, ...assentos }, regras: regrasDoModo('aventura') };
 }
 
 function erros(r: Rascunho, jogadores: Jogador[] = []): string[] {
@@ -26,7 +26,7 @@ describe('montarConfig', () => {
     expect(m.config.participantes.map((p) => p.cor)).toEqual(CORES);
     expect(m.config.participantes[3]).toEqual({ cor: 'azul', nome: 'Ana', avatar: '🦊', tipo: 'humano' });
     expect(m.config.participantes[0]).toEqual({ cor: 'vermelho', nome: 'Robô Vermelho', avatar: '🤖', tipo: 'maquina', nivel: 'medio' });
-    expect(m.config.regras).toEqual(REGRAS_PADRAO.classico);
+    expect(m.config.regras).toEqual(REGRAS_PADRAO.aventura);
     expect(urlDaPartida(m.config).startsWith('jogo.html?config=')).toBe(true);
   });
 
@@ -133,5 +133,29 @@ describe('nome do convidado', () => {
 
   it('ignora o nome digitado em assento de robô ou de cadastrado', () => {
     expect(nomes({ vermelho: humano('a'), verde: maquina }, { vermelho: 'Outro', verde: 'Outro' }, [ana])).toEqual(['Ana', 'Robô Verde']);
+  });
+});
+
+describe('modo e estilo', () => {
+  it('reconhece cada pacote pronto, em qualquer modo', () => {
+    for (const estilo of ['criancas', 'familia', 'desafio'] as const) {
+      expect(estiloDe({ modo: 'rapido', ...AJUDAS[estilo] })).toBe(estilo);
+    }
+  });
+
+  it('é personalizado (null) quando qualquer uma das seis ajudas muda', () => {
+    const base = REGRAS_PADRAO.aventura;
+    for (const chave of Object.keys(AJUDAS.familia) as (keyof typeof AJUDAS.familia)[]) {
+      expect(estiloDe({ ...base, [chave]: !base[chave] }), chave).not.toBe('familia');
+    }
+    expect(estiloDe({ ...base, chegadaLivre: false })).toBeNull();
+  });
+
+  it('trocar o estilo mantém o modo, e trocar o modo mantém as ajudas', () => {
+    const desafio = comEstilo(regrasDoModo('rapido'), 'desafio');
+    expect(desafio).toEqual({ modo: 'rapido', ...AJUDAS.desafio });
+    const mexida = { ...desafio, miraAssistida: true };
+    expect(comModo(mexida, 'aventura')).toEqual({ ...mexida, modo: 'aventura' });
+    expect(mexida.modo).toBe('rapido');
   });
 });

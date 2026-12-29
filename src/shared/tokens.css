@@ -1,13 +1,16 @@
-/* Identidade "brinquedo moderno", comum às telas e à partida. */
+/* Identidade "entardecer na ilha": céu quente, mar turquesa, lava, madeira e pergaminho. Telas e partida. */
 :root {
   --vermelho: #e8353b;
   --verde: #1fa855;
   --amarelo: #ffc21a;
   --azul: #2478e8;
-  --fundo: #17375e;
-  --fundo-claro: #2a5c94;
-  --papel: #fff8ec;
-  --tinta: #1d2433;
+  --lava: #ff7a1a;
+  --mar: #0a7480;
+  --madeira: #8a5530;
+  --fundo: #2b1b4d;
+  --fundo-claro: #6b2a5e;
+  --papel: #fff1d2;
+  --tinta: #2b1a12;
   --raio: 20px;
   --toque-min: 48px;
 }

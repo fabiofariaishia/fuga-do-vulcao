@@ -17,7 +17,7 @@ export interface OpcoesPausa {
 /** Camada de pausa. A partida acrescenta o elemento à página e o remove quando quiser. */
 export function criarPausa(o: OpcoesPausa): HTMLElement {
   const ajustes = { ...o.ajustes };
-  const mudar = (campo: 'som' | 'vibracao') => (ligado: boolean) => {
+  const mudar = (campo: 'som' | 'musica' | 'vibracao') => (ligado: boolean) => {
     ajustes[campo] = ligado;
     o.aoMudarAjustes({ ...ajustes });
   };
@@ -31,7 +31,8 @@ export function criarPausa(o: OpcoesPausa): HTMLElement {
       h('h2', {}, 'Pausa'),
       continuar,
       h('div', { class: 'opcoes-pausa' },
-        interruptor('Som', '', ajustes.som, mudar('som')),
+        interruptor('Efeitos sonoros', '', ajustes.som, mudar('som')),
+        interruptor('Música', '', ajustes.musica, mudar('musica')),
         interruptor('Vibração', '', ajustes.vibracao, mudar('vibracao')),
       ),
       h('div', { class: 'acoes' },

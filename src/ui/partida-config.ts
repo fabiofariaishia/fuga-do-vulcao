@@ -1,4 +1,4 @@
-import { CORES, REGRAS_PADRAO, type ConfigPartida, type Cor, type Modo, type Participante, type Nivel, type Regras } from '../shared/config';
+import { AJUDAS, CORES, REGRAS_PADRAO, type Ajudas, type ConfigPartida, type Cor, type Estilo, type Modo, type Participante, type Nivel, type Regras } from '../shared/config';
 import { MAX_NOME, type Jogador } from './armazenamento';
 import { SIMBOLO_COR } from './cores';
 
@@ -127,7 +127,16 @@ export function contar(assentos: Record<Cor, Assento>): { humanos: number; maqui
   return { humanos: tipos.filter((t) => t === 'humano').length, maquinas: tipos.filter((t) => t === 'maquina').length };
 }
 
-/** Regras opcionais no padrão do modo escolhido. */
+/** Pacote pronto que bate com as seis ajudas; `null` é "Personalizado". */
+export function estiloDe(regras: Regras): Estilo | null {
+  return (Object.keys(AJUDAS) as Estilo[]).find((estilo) =>
+    (Object.keys(AJUDAS[estilo]) as (keyof Ajudas)[]).every((chave) => regras[chave] === AJUDAS[estilo][chave])) ?? null;
+}
+
+export const comEstilo = (regras: Regras, estilo: Estilo): Regras => ({ ...AJUDAS[estilo], modo: regras.modo });
+export const comModo = (regras: Regras, modo: Modo): Regras => ({ ...regras, modo });
+
+/** Regras de partida nova no modo escolhido (estilo Família). */
 export function regrasDoModo(modo: Modo): Regras {
   return { ...REGRAS_PADRAO[modo] };
 }

@@ -31,7 +31,7 @@
 /* Botão de plástico com "lábio" embaixo */
 .botao {
   --cor: var(--papel);
-  --sombra: #c4b595;
+  --sombra: #c9a46a;
   --letra: var(--tinta);
   min-height: var(--toque-min);
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
@@ -45,10 +45,12 @@
 }
 .botao:active { transform: translateY(4px); box-shadow: inset 0 2px 0 rgb(255 255 255 / .45), 0 1px 0 var(--sombra), 0 3px 6px rgb(0 0 0 / .25); }
 .botao .desenho { width: 24px; height: 24px; flex: none; }
-.botao.amarelo { --cor: var(--amarelo); --sombra: #b57f00; }
-.botao.verde { --cor: #14803f; --sombra: #0b5228; --letra: #fff; }
-.botao.azul { --cor: #1b66cc; --sombra: #114487; --letra: #fff; }
-.botao.vermelho { --cor: #cc232a; --sombra: #871318; --letra: #fff; }
+.botao.amarelo { --cor: #ffbe2e; --sombra: #a86f00; }
+.botao.lava { --cor: var(--lava); --sombra: #9c3d00; }
+.botao.verde { --cor: #1b733b; --sombra: #0b4523; --letra: #fff; }
+.botao.azul { --cor: var(--mar); --sombra: #05424a; --letra: #fff; }
+.botao.vermelho { --cor: #b8301c; --sombra: #721a0d; --letra: #fff; }
+.botao.madeira { --cor: var(--madeira); --sombra: #4a2a14; --letra: #fff; }
 .botao.grande { min-height: 68px; font-size: 1.6rem !important; border-radius: 22px; padding-inline: 32px; }
 .botao.redondo { width: 52px; height: 52px; padding: 0; border-radius: 50%; flex: none; }
 .botao:disabled { filter: grayscale(.8); opacity: .55; cursor: default; }
@@ -57,11 +59,11 @@
   background: var(--papel);
   border-radius: var(--raio);
   padding: 16px;
-  box-shadow: inset 0 2px 0 #fff, 0 6px 0 #c4b595, 0 14px 24px rgb(0 0 0 / .25);
+  box-shadow: inset 0 2px 0 #fff, 0 6px 0 #c9a46a, 0 14px 24px rgb(0 0 0 / .25);
 }
 
 /* Grupo de opções em que só uma fica marcada */
-.segmentos { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: #eadfc6; box-shadow: inset 0 2px 4px rgb(0 0 0 / .14); }
+.segmentos { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: #efd9a9; box-shadow: inset 0 2px 4px rgb(0 0 0 / .14); }
 .ui .segmentos button {
   flex: 1 1 0; min-width: 0; min-height: var(--toque-min);
   border: 0; border-radius: 12px; background: transparent; color: var(--tinta);
@@ -76,22 +78,33 @@
 }
 .interruptor .rotulo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .interruptor .rotulo b { font-weight: 600; font-size: 1.05rem; }
-.interruptor .rotulo small { font-size: .88rem; color: #4d566b; }
+.interruptor .rotulo small { font-size: .88rem; color: #5e4636; }
 .chave { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .72rem; font-weight: 600; }
-.chave i { width: 58px; height: 32px; border-radius: 99px; background: #8b8374; position: relative; box-shadow: inset 0 3px 5px rgb(0 0 0 / .3); }
+.chave i { width: 58px; height: 32px; border-radius: 99px; background: #8c7a64; position: relative; box-shadow: inset 0 3px 5px rgb(0 0 0 / .3); }
 .chave i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgb(0 0 0 / .4); transition: transform .15s; }
 .chave span::after { content: 'Não'; }
-[aria-checked='true'] > .chave i { background: #14803f; }
+[aria-checked='true'] > .chave i { background: #1b733b; }
 [aria-checked='true'] > .chave i::after { transform: translateX(26px); }
 [aria-checked='true'] > .chave span::after { content: 'Sim'; }
+
+/* Volume */
+.volume { display: flex; flex-direction: column; }
+.volume-nome { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.volume input[type='range'] { width: 100%; height: var(--toque-min); margin: 0; background: transparent; accent-color: var(--mar); touch-action: none; cursor: pointer; }
+
+/* Escolha da música */
+.musica { display: flex; flex-wrap: wrap; gap: 10px; }
+.musica-escolha { flex: 1 1 240px; display: flex; align-items: center; gap: 8px; }
+.musica-nome { flex: 1; min-width: 0; text-align: center; font-weight: 600; line-height: 1.15; }
+.musica .ouvir { flex: 1 1 150px; }
 
 /* Diálogos próprios */
 dialog.dialogo {
   width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
-  border: 0; border-radius: 26px; padding: 20px; background: var(--papel);
-  box-shadow: 0 8px 0 #c4b595, 0 24px 60px rgb(0 0 0 / .5);
+  border-radius: 26px; padding: 20px; background: var(--papel); border: 4px solid var(--madeira);
+  box-shadow: 0 8px 0 #c9a46a, 0 24px 60px rgb(0 0 0 / .5);
 }
-dialog.dialogo::backdrop { background: rgb(9 24 45 / .72); }
+dialog.dialogo::backdrop { background: rgb(24 10 32 / .74); }
 .dialogo h2 { margin: 0 0 12px; font-size: 1.45rem; text-align: center; }
 .dialogo p { margin: 0 0 16px; text-align: center; }
 .acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }

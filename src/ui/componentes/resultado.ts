@@ -3,13 +3,13 @@ import './pausa-resultado.css';
 import type { Cor } from '../../shared/config';
 import { NOME_COR, SIMBOLO_COR } from '../cores';
 import { desenho, h } from '../dom';
-import { peaoSVG } from '../desenhos';
+import { exploradorSVG } from '../desenhos';
 
 export interface Colocado {
   cor: Cor;
   nome: string;
   avatar: string;
-  /** Texto curto opcional, como "4 peões no centro · 2 capturas". */
+  /** Texto curto opcional, como "Chegou ao barco · 2 cartas". */
   detalhe?: string;
 }
 
@@ -36,7 +36,7 @@ export function criarResultado(o: OpcoesResultado): HTMLElement {
           h('b', {}, c.nome),
           h('small', {}, `${SIMBOLO_COR[c.cor]} ${NOME_COR[c.cor]}${c.detalhe ? ` · ${c.detalhe}` : ''}`),
         ),
-        desenho(peaoSVG(c.cor), 'desenho peao-lugar'),
+        desenho(exploradorSVG(c.cor), 'desenho explorador-lugar'),
       ),
     );
   });
