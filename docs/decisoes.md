@@ -26,3 +26,26 @@ Registradas em 29/12/2026. Itens com "(usuário)" foram pedidos ou escolhidos po
 - **Lava:** depois de algumas rodadas sobe a cada rodada a partir do templo. Alcançou alguém: perde uma carta e corre para a frente da lava, ou sai do jogo, conforme a opção. É o que garante o fim da partida.
 - **Modos:** Aventura (10 a 15 minutos com 4 jogadores) e **Rápido** (usuário; cerca de 5 minutos: todos começam adiantados, com uma carta, e o vulcão acorda antes). Tempos a confirmar por simulação.
 - **Ajudas para crianças são opções** (usuário), em `Ajudas` de `src/shared/config.ts`, com três pacotes: Crianças, Família (padrão) e Desafio.
+
+## Detalhes de regra (revisão do planner, aceitos pelo orquestrador em 29/12/2026)
+
+- **Chegar ao barco só na própria vez:** vento, lava e demais empurrões param na casa 58; a lava para de subir na 57.
+- **Fim sempre tem vencedor:** sobrou um, ele vence. Se a lava tirar todos os restantes de uma vez, vence o mais avançado; no empate, o primeiro na ordem de jogada.
+- **Lava conferida depois de todo movimento:** quem recuar para dentro dela é tratado na hora. Quem recua por um efeito nunca fica em casa coberta.
+- **Areia:** todo movimento involuntário solta o preso; preso não usa botas. Sai com soma par; na 3ª tentativa sai de qualquer jeito (na 2ª com `castigosLeves`). `preso` só existe em casa de areia.
+- **Voltar casas:** pela trilha principal. Quem está num atalho volta por ele até a bifurcação e segue pela principal.
+- **Bifurcação:** só dado e botas perguntam o caminho; os outros movimentos seguem `proximas[0]`. Botas voltam para `jogar`; dado encerra a vez.
+- **Defesas, nesta ordem:** proteção, escudo, "Nem vem!". Escudo defende de bola, ímã, troca, banana, buraco, areia, redemoinho e macaco. Proteção e "Nem vem!" só de ataques de jogadores: bola, ímã e troca. Nada defende de terremoto nem da lava.
+- **Banana:** quem **parar** nela volta 2, a casca some e a casa não faz efeito. Quem a deixou não escorrega enquanto não sair da casa.
+- **`castigosLeves`:** quem perde lugar em troca ou redemoinho recua no máximo 4 casas, e nenhum outro castigo passa de 4.
+- **Último, empate e mão cheia:** ordem por `avanco`; no empate, está atrás quem joga depois. O último não é roubado pelo macaco nem trocado pelo redemoinho. Carta que não cabe na mão é descartada (`para: null`).
+- **Dados:** dourado e duplo não somam: são dois dados. O valor escolhido fixa o primeiro.
+- **Joga de novo:** não libera outra carta; `usouCarta` só zera quando a vez passa.
+- **Chegada exata:** se passar do barco, fica onde está, emite `passouDoBarco` e a vez passa.
+- **Casa desmoronada:** usar `tipoAtual(estado, casa)` do motor.
+- **Bola de fogo:** raio 1,5 (a casa e as vizinhas). Quem lança nunca se atinge.
+- **Erupção:** cada bola sorteia um explorador e cai perto dele, com desvio.
+- **Robô:** não lê `semente` para avaliar jogadas; no online, o servidor a retira antes de enviar o estado e confere se o autor da ação é `jogadores[vez]`.
+- **Partidas salvas:** subir `versao` em `src/shared/retomada.ts` sempre que `CASAS` mudar.
+- **Todas as pessoas eliminadas:** a partida oferece "Ver até o fim" ou "Sair".
+- **Lava perto (`tensao`):** ligada quando a lava já subiu e alguma pessoa está a até 6 casas dela.
