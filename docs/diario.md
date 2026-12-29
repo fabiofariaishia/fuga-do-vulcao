@@ -17,3 +17,4 @@
 - Motor juntado no `main` em versão intermediária (`add9d16`): 95 testes passam; falha só a comparação de força dos robôs, em ajuste na frente regras. Partida e oráculo já podem usá-lo.
 - 18h48: primeiro vigia terminou com todas as frentes progredindo; segundo vigia armado.
 - O usuário se ausentou e autorizou o orquestrador a decidir as dúvidas dos agentes e aprovar o trabalho desta entrega sem consultá-lo. Decisões tomadas nesse período ficam aqui e em `docs/decisoes.md`, para ele revisar na volta.
+- Editor de bonecos juntado (69 testes de telas). A prévia 3D ainda usa desenho provisório; o definitivo vem da frente cena.
