@@ -5,3 +5,5 @@
 - Base copiada do Ludo (`e376e36`), contratos escritos em `src/shared/config.ts`, `src/engine/tipos.ts`, `src/engine/trilha.ts` e `src/scene/contrato.ts`.
 - `src/engine/motor.ts`, `src/engine/validar.ts` e `src/bot/bot.ts` são esboços até a junção da frente de regras.
 - Repositório: https://github.com/fabiofariaishia/fuga-do-vulcao (público). Frentes em `../jogo_tabuleiro-{regras,cena,telas,partida,musica}`, uma branch cada.
+- Onda 1 em execução por cinco agentes (regras, cena, telas, partida, música), mais o planner escrevendo o plano 001 e revisando os contratos. Regras comuns em `planos/001-FUGA-DO-VULCAO/agentes/regras-comuns.md`. Vigia de 20 minutos armado.
+- **Pendente, pedido do usuário:** renomear a pasta raiz para `fuga-do-vulcao`. Só depois de juntar as frentes e remover os worktrees, com a sessão do Claude fechada (hoje a pasta está em uso pela sessão e pelos agentes).
