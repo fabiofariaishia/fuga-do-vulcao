@@ -179,6 +179,13 @@ describe('casas', () => {
     expect([j(r.estado, 0).casa, j(r.estado, 1).casa]).toEqual([c - 4, c]);
   });
 
+  it('desmorona: atravessar não derruba', () => {
+    const c = achar('desmorona');
+    const e = jogo();
+    por(e, 0, c - 1);
+    expect(andar(e, 2).estado.desmoronadas).toEqual([]);
+  });
+
   it('desmorona: o primeiro passa e a casa vira buraco', () => {
     const c = achar('desmorona');
     const r = cairEm(c);
@@ -303,7 +310,11 @@ describe('cartas', () => {
     expect([j(s.estado, 2).casa, s.estado.bananas]).toEqual([8, []]);
     expect(doTipo(s.eventos, 'caiu')).toHaveLength(0);
     j(e, 2).escudo = true;
-    expect(j(andar(e, 2).estado, 2).casa).toBe(10);
+    por(e, 2, 1);
+    e.bananas = [3];
+    const d = andar(e, 2);
+    expect([j(d.estado, 2).casa, d.estado.bananas, j(d.estado, 2).cartas]).toEqual([3, [], []]);
+    expect(doTipo(d.eventos, 'caiu')).toHaveLength(0);
   });
 
   it('banana: quem a deixou não escorrega enquanto não sai da casa', () => {
@@ -616,4 +627,55 @@ describe('detalhes de regra', () => {
   it('a rodada da lava fica no estado', () => {
     expect([jogo().rodadaDaLava, jogo({}, 2, 'rapido').rodadaDaLava]).toEqual([LAVA.aventura.inicio, LAVA.rapido.inicio]);
   });
+  it('botas não ativam banana, desmorona nem a casa em que param', () => {
+    const e = jogo();
+    por(e, 0, 24, ['botas']);
+    e.bananas = [27];
+    const r = carta(e);
+    expect([j(r.estado, 0).casa, r.estado.bananas, r.estado.desmoronadas]).toEqual([27, [27], []]);
+  });
+
+  it('botas com chegada exata: passando, fica, gasta a carta e ainda lança; chegando, vence', () => {
+    const e = jogo({ chegadaLivre: false });
+    por(e, 0, 57, ['botas']);
+    const r = carta(e);
+    expect([j(r.estado, 0).casa, j(r.estado, 0).cartas, r.estado.vez, r.estado.fase]).toEqual([57, [], 0, 'jogar']);
+    expect(doTipo(r.eventos, 'passouDoBarco')).toHaveLength(1);
+    expect(acoesLegais(r.estado)).toEqual([{ tipo: 'rolar' }]);
+    por(e, 0, 56, ['botas']);
+    expect(carta(e).estado.vencedor).toBe(corDe(e, 0));
+  });
+
+  it('lava num atalho: foge pelo próprio atalho', () => {
+    const e = jogo();
+    e.lava = CASAS[60]!.avanco - 1.4 / BARCO;
+    e.vez = 1;
+    e.rodada = 40;
+    por(e, 0, 60);
+    por(e, 1, 40);
+    const r = andar(e, 3);
+    expect(j(r.estado, 0).casa).toBe(61);
+  });
+
+  it('erupção com castigos leves atinge cada um no máximo uma vez', () => {
+    let repetiu = false;
+    for (const castigosLeves of [true, false]) {
+      for (let t = 0; t < 8; t++) {
+        const r = comEvento('erupcao', (e) => void (e.semente += t * 1000), { castigosLeves });
+        const todos = doTipo(r.eventos, 'bolaDeFogo').flatMap((b) => b.atingidos);
+        if (castigosLeves) expect(new Set(todos).size).toBe(todos.length);
+        else repetiu ||= new Set(todos).size < todos.length;
+      }
+    }
+    expect(repetiu).toBe(true);
+  });
+
+  it('troca: quem está preso se solta', () => {
+    const e = jogo();
+    por(e, 0, 21, ['troca']);
+    por(e, 1, 30);
+    j(e, 0).preso = true;
+    expect(j(carta(e, { alvo: corDe(e, 1) }).estado, 0).preso).toBe(false);
+  });
+
 });

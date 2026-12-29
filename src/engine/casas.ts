@@ -1,5 +1,6 @@
 /** O efeito da casa em que a jogada termina. */
 import { comprar } from './cartas';
+import type { Cor } from '../shared/config';
 import { miraPara } from './bola';
 import { casasAFrente, inteiro, tipoAtual, ultimo, vencer, vivos, type Contexto } from './contexto';
 import { bolaDeFogo, conferirLava, defendeu, derrubar, mover, recuar, trilhaDeVolta } from './movimento';
@@ -25,28 +26,24 @@ function adiante(casa: number, n: number): number[] {
   return caminho;
 }
 
-/** Casa que desmoronou nesta mesma caminhada ainda não faz nada. */
-function efeitoDaCasa(c: Contexto, casa: number, quebradas: number[]): TipoCasa {
-  if (quebradas.includes(casa)) return 'comum';
-  const tipo = tipoAtual(c.e, casa);
-  // o primeiro a pisar passa
-  return tipo === 'desmorona' ? 'comum' : tipo;
-}
-
-/** Resolve a casa final. Devolve `true` quando o jogador joga de novo. */
-export function pousar(c: Contexto, j: JogadorEstado, quebradas: number[]): boolean {
+/** Resolve a casa em que a própria jogada termina. Devolve `true` quando o jogador joga de novo. */
+export function pousar(c: Contexto, j: JogadorEstado): boolean {
   for (let efeitos = 0; efeitos < MAX_EFEITOS; efeitos++) {
     const casa = j.casa;
     if (c.e.bananas.includes(casa)) {
+      // defendida ou não, a casca some e a casa não faz efeito
       c.e.bananas = c.e.bananas.filter((b) => b !== casa);
       c.eventos.push({ tipo: 'banana', casa, posta: false });
-      if (!defendeu(c, j, false)) {
-        recuar(c, j, RECUO_BANANA, 'banana', true);
-        conferirLava(c);
-        return false;
-      }
+      if (!defendeu(c, j, false)) recuar(c, j, RECUO_BANANA, 'banana', true);
+      conferirLava(c);
+      return false;
     }
-    const tipo = efeitoDaCasa(c, casa, quebradas);
+    const tipo = tipoAtual(c.e, casa);
+    // quem para primeiro escapa, e a casa vira buraco
+    if (tipo === 'desmorona') {
+      derrubar(c, casa);
+      return false;
+    }
     if (tipo === 'comum' || tipo === 'inicio' || tipo === 'barco') return false;
     c.eventos.push({ tipo: 'caiu', cor: j.cor, casa, efeito: tipo });
     if (tipo !== 'catapulta' && tipo !== 'cipo') {
@@ -66,9 +63,6 @@ export function pousar(c: Contexto, j: JogadorEstado, quebradas: number[]): bool
       vencer(c, j);
       return false;
     }
-    const antes = c.e.desmoronadas.length;
-    derrubar(c, [destino]);
-    quebradas = c.e.desmoronadas.slice(antes);
   }
   return false;
 }
@@ -138,10 +132,12 @@ function macaco(c: Contexto, j: JogadorEstado): void {
 function eventoGeral(c: Contexto, evento: EventoGeral): void {
   c.eventos.push({ tipo: 'eventoGeral', evento });
   if (evento === 'erupcao') {
+    // com castigos leves, cada um é atingido no máximo uma vez
+    const poupados = c.e.regras.castigosLeves ? new Set<Cor>() : undefined;
     for (let i = 0; i < 3 && c.e.fase !== 'fim'; i++) {
       const alvos = vivos(c.e);
       const { angulo, forca } = miraPara(CASAS[alvos[inteiro(c, alvos.length)]!.casa]!);
-      bolaDeFogo(c, null, angulo, forca);
+      bolaDeFogo(c, null, angulo, forca, poupados);
     }
     return;
   }

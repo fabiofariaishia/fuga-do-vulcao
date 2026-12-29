@@ -139,11 +139,11 @@ function rolar(c: Contexto, j: JogadorEstado): void {
 function continuar(c: Contexto, j: JogadorEstado, passos: number, escolha?: number): void {
   const botas = c.e.depoisDoCaminho === 'jogar';
   c.e.fase = 'jogar';
-  const { fim, quebradas } = andar(c, j, passos, botas ? 'botas' : 'dado', escolha);
+  const fim = andar(c, j, passos, botas ? 'botas' : 'dado', escolha);
   if (fim === 'bifurcou') return;
   c.e.depoisDoCaminho = 'passar';
   if (fim === 'venceu' || botas) return;
-  const deNovo = fim === 'parou' && pousar(c, j, quebradas);
+  const deNovo = fim === 'parou' && pousar(c, j);
   // vulcão: a vez só acaba depois do lançamento; `pousar` pode ter mudado a fase
   const fase = c.e.fase as EstadoJogo['fase'];
   if (fase === 'jogar') encerrarVez(c, deNovo);
