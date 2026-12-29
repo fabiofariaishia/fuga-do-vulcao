@@ -49,3 +49,15 @@ Registradas em 29/12/2026. Itens com "(usuário)" foram pedidos ou escolhidos po
 - **Partidas salvas:** subir `versao` em `src/shared/retomada.ts` sempre que `CASAS` mudar.
 - **Todas as pessoas eliminadas:** a partida oferece "Ver até o fim" ou "Sair".
 - **Lava perto (`tensao`):** ligada quando a lava já subiu e alguma pessoa está a até 6 casas dela.
+
+### Complemento (revisão do checker, 29/12/2026; prevalece sobre o texto acima)
+
+1. **Botas e chegada:** com chegada exata, se passarem do barco a pessoa fica onde está, a carta é gasta, sai `passouDoBarco` e ela ainda lança o dado. Botas que chegam ao barco vencem.
+2. **Botas não ativam a casa nem a banana** em que param.
+3. **Lava num atalho:** quem está no atalho foge pelo próprio atalho (`proximas[0]`) até a primeira casa descoberta.
+4. **Bola lançada pelo vulcão (erupção):** só o escudo defende. Com `castigosLeves`, cada um é atingido no máximo uma vez por erupção.
+5. **Banana:** só vale para quem termina ali a própria jogada (dado, catapulta ou cipó), não para quem foi empurrado. Mesmo defendida pelo escudo, a casca some e a casa não faz efeito.
+6. **Troca:** as defesas só agem quando o alvo perderia terreno. Quem está preso e usa a troca se solta.
+7. **Macaco:** a carta vai para o último colocado.
+8. **Desmorona:** só conta quem para na casa; atravessar não a derruba.
+9. **Fim:** se a lava pega todos juntos, o vencedor pode estar em casa coberta.

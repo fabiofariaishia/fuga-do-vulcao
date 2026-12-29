@@ -7,8 +7,19 @@
 ## Histórico
 - 29/12/2026: plano entregue pelo planner enquanto a Onda 1 rodava. Alertas aceitos pelo orquestrador; a redação que vale está em `docs/decisoes.md`, seção "Detalhes de regra".
 - 29/12/2026: depois da entrega, o usuário liberou o tablet. A Onda 9 deixa de estar bloqueada; medições podem ser antecipadas, uma frente por vez.
+- 29/12/2026: checker DEVOLVEU com 14 correções, todas técnicas. Decididas pelo orquestrador na seção de ajustes e em `docs/decisoes.md`. Premissas do Android confirmadas nos pacotes.
 
 Li o código do `main` (`ec02665`) e o andamento dos cinco worktrees, que mudam enquanto escrevo. Os alertas abaixo valem para agora: cada um já causou ou vai causar divergência entre frentes.
+
+## Ajustes após a revisão (prevalecem sobre o resto do plano)
+- **Regras:** valem "Detalhes de regra" e "Complemento" de `docs/decisoes.md`. Botas não ativam a casa do vulcão.
+- **Junção:** feita direto no `main` pelo orquestrador, frente a frente, conforme terminam: música e telas (já juntadas) → regras → android → cena → partida → oraculo. `package.json` e o lock são só da Onda 4 até ela entrar. Quem liga as pontas na Onda 2 é um único dono, depois das junções.
+- **Trilha:** a lista de tipos de `CASAS` muda na frente regras. A 3B começa atualizando a branch `oraculo` com o `main`, e lê de `trilha.ts` os números da lava, da saída do Rápido e do desvio da mira.
+- **Donos nas Ondas 5 a 7:** Onda 5: também `src/shared/retomada.ts`, `tests/shared/**` e os números nos textos de `src/ui/catalogo.ts` (só isso em `src/ui`). Onda 7: também `src/shared/config.ts`, `src/efeitos/**` e `src/musica/**`.
+- **Metas da Onda 5 com número:** cada atalho melhora o resultado em 30% a 70% dos casos; no Desafio, a lava elimina alguém em 20% a 60% das partidas e decide menos de 50%. Os números finais vão para `docs/regras.md`.
+- **Onda 7, critérios a mais:** quatro nomes digitados direto e quatro jogadores cadastrados; cada uma das seis ajudas ligada e desligada pela tela chega à partida.
+- **Onda 8, a mais:** medir de novo o tempo de partida com as durações finais da cena. Registrar a versão do WebView do emulador e do tablet: abaixo da 140, o Capacitor zera as variáveis de área segura.
+- **Onda 9 liberada:** uma frente por vez no aparelho, sem interromper o Ludo. Correção de desempenho é da cena, com testes e APK refeitos.
 
 ## Alertas para a Onda 1
 
