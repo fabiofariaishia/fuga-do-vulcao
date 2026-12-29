@@ -70,7 +70,9 @@ async function iniciar(): Promise<void> {
   window.addEventListener('pagehide', () => guardarPosicao(() => sessionStorage, musica.posicao()));
   let ajustes = ajustesSalvos();
   aplicarAjustes(ajustes, { cena, efeitos, musica });
-  musica.liberar(!!anterior);
+  // sem toque, só segue tocando depois de "Jogar de novo": numa recarga o navegador recusaria
+  const [chegada] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  musica.liberar(!!anterior && chegada?.type !== 'reload');
 
   const pausa = criarPausador(cena);
   pausarAoOcultar(

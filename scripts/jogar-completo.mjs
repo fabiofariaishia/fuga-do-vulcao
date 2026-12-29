@@ -1,0 +1,121 @@
+/**
+ * Joga partidas inteiras no Chrome, da tela inicial à vitória, só com toques:
+ * `node scripts/jogar-completo.mjs rapido|aventura [pessoas]`.
+ * Na primeira vez em cada fase (jogar, caminho, mirar) recarrega a página e confere que a partida volta igual.
+ */
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+
+const raiz = fileURLToPath(new URL('..', import.meta.url));
+const modo = process.argv[2] ?? 'rapido';
+const pessoas = Number(process.argv[3] ?? 2);
+const porta = modo === 'rapido' ? 5313 : 5315;
+
+const servidor = await createServer({ root: raiz, logLevel: 'error', server: { port: porta, strictPort: true, host: '127.0.0.1' } });
+await servidor.listen();
+const navegador = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu'] });
+const contexto = await navegador.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+const pagina = await contexto.newPage();
+pagina.setDefaultTimeout(60000);
+const erros = [];
+pagina.on('console', (m) => ['error', 'warning'].includes(m.type()) && erros.push(`[${m.type()}] ${m.text()}`));
+pagina.on('pageerror', (e) => erros.push(e.message));
+
+const salva = () => pagina.evaluate(() => JSON.parse(localStorage.getItem('fugavulcao.partida') ?? 'null'));
+const visivel = (seletor) => pagina.locator(seletor).first().isVisible();
+const tocar = (seletor) => pagina.locator(seletor).first().tap({ force: true });
+
+/** Puxa o dedo na ilha, como um estilingue. */
+async function puxar(dx, dy) {
+  const cdp = await contexto.newCDPSession(pagina);
+  const [x, y] = [206, 430];
+  const toque = (type, px, py) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y: py }] });
+  await toque('touchStart', x, y);
+  for (let i = 1; i <= 5; i++) await toque('touchMove', x + (dx * i) / 5, y + (dy * i) / 5);
+  await toque('touchEnd');
+  await cdp.detach();
+}
+
+const PRONTO = '#janela:not([hidden]), #faixa:not([hidden]), #lancar:enabled, #opcoes .caminho, #opcoes .principal.grande';
+const recarregadas = {};
+const contagem = { jogar: 0, caminho: 0, mirar: 0, cartas: 0, faixas: 0 };
+/** A semente muda a cada ação: repetida quer dizer que o toque em "Lançar!" não pegou. */
+const miras = new Set();
+
+/** Recarrega uma vez por fase e compara o estado salvo antes e depois. */
+async function recarregar(fase, seletor) {
+  if (recarregadas[fase] !== undefined) return;
+  const antes = await salva();
+  if (antes?.estado.fase !== fase || antes.estado.lancamentos < 1) return;
+  await pagina.reload();
+  await pagina.waitForSelector(seletor);
+  const depois = await salva();
+  recarregadas[fase] = JSON.stringify(antes.estado) === JSON.stringify(depois.estado);
+}
+
+try {
+  await pagina.goto(`http://127.0.0.1:${porta}/index.html`);
+  // só para a partida de teste não demorar: a mesma opção "rápida" da tela de ajustes
+  await pagina.evaluate(() => localStorage.setItem('fugavulcao.ajustes', JSON.stringify({ velocidade: 'rapida' })));
+  await tocar('a[href="#/partida"]');
+  await tocar(`[data-modo="${modo}"]`);
+  for (let i = 1; i < pessoas; i++) await tocar('[aria-label="Mais pessoas"]');
+  await tocar('button:has-text("Começar partida")');
+  await pagina.waitForURL(/jogo\.html/);
+
+  const comeco = Date.now();
+  let vencedor = null;
+  while (!vencedor && Date.now() - comeco < 9 * 60000) {
+    await pagina.waitForSelector(PRONTO);
+    if (await visivel('#janela:not([hidden])')) {
+      const titulo = await pagina.locator('#janela-titulo').textContent();
+      if (titulo.includes('venceu')) vencedor = titulo;
+      else await tocar('#janela-principal');
+    } else if (await visivel('#faixa:not([hidden])')) {
+      contagem.faixas++;
+      await tocar('#faixa');
+    } else if (await visivel('#opcoes .principal.grande')) {
+      await recarregar('mirar', '#opcoes .principal.grande');
+      contagem.mirar++;
+      const { estado } = await salva();
+      miras.add(estado.semente);
+      await puxar(-90 + ((contagem.mirar * 53) % 180), 60 + ((contagem.mirar * 31) % 90));
+      await tocar('#opcoes .principal.grande');
+    } else if (await visivel('#opcoes .caminho')) {
+      await recarregar('caminho', '#opcoes .caminho');
+      contagem.caminho++;
+      await tocar(contagem.caminho % 2 ? '#opcoes .caminho.curto' : '#opcoes .caminho.longo');
+    } else if (await visivel('#lancar:enabled')) {
+      await recarregar('jogar', '#lancar:enabled');
+      contagem.jogar++;
+      // usa carta quando dá: a primeira que oferecer alvo, número ou "Usar"
+      const cartas = pagina.locator('#opcoes .carta:not(.guardada)');
+      if (await cartas.count()) {
+        await cartas.first().tap({ force: true });
+        const escolha = '#opcoes .escolhas button:not(.secundario)';
+        if (await visivel(escolha)) {
+          contagem.cartas++;
+          await tocar(escolha);
+          continue;
+        }
+        await tocar('#opcoes .secundario');
+      }
+      await tocar('#lancar:enabled');
+    }
+  }
+  const sobrou = await salva();
+  console.log(JSON.stringify({
+    modo, pessoas, vencedor, segundos: Math.round((Date.now() - comeco) / 1000),
+    toques: contagem, mirasDistintas: miras.size, recarregouIgual: recarregadas, saveApagado: sobrou === null, erros,
+  }, null, 1));
+  if (!vencedor || erros.length || Object.values(recarregadas).includes(false)) process.exitCode = 1;
+} catch (e) {
+  console.log(e.message.split('\n').slice(0, 6).join('\n'));
+  console.log(JSON.stringify({ toques: contagem, recarregouIgual: recarregadas, erros, salva: (await salva())?.estado }));
+  process.exitCode = 1;
+} finally {
+  await navegador.close();
+  await servidor.close();
+}
