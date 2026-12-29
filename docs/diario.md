@@ -10,3 +10,4 @@
 - O usuário liberou o tablet (serial 9txkzppjob49cy9d) e vai mantê-lo conectado. Na Onda 1, só a frente cena o usa, para medir quadros.
 - Plano 001 entregue e gravado; alertas aceitos e contratos ajustados. Começam já as Ondas 3A (oráculo, `../jogo_tabuleiro-oraculo`) e 4 (Android, `../jogo_tabuleiro-android`). Cuidado: `D:/emuladores/parar.ps1` derruba o adb do tablet.
 - Frente música juntada no `main`: 8 faixas CC0 de aventura e `tensao()`. Ninguém ouviu ainda; o que conferir está em `docs/musica.md`. Na junção, trocar a faixa `paz` por `selva` em `tests/ui/armazenamento.test.ts:45`.
+- Frente telas juntada no `main` (92 testes de telas e música). Capturas reais em `docs/telas/` para o usuário aprovar.
