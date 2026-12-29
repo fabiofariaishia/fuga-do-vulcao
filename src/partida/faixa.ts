@@ -1,7 +1,7 @@
 /** A faixa curta que explica o que acabou de acontecer. */
 import type { Evento } from '../engine/tipos';
 import type { Cor } from '../shared/config';
-import { CATALOGO_CARTAS, CATALOGO_CASAS, CATALOGO_EVENTOS, type ItemCatalogo, type Tom } from './catalogo';
+import { CATALOGO_CARTAS, CATALOGO_CASAS, CATALOGO_EVENTOS, type ItemCatalogo, type Tom } from '../ui/catalogo';
 
 export interface Faixa {
   titulo: string;
