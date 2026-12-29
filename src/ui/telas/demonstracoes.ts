@@ -26,9 +26,9 @@ export function telaPausa(): Tela {
 export function telaResultado(): Tela {
   return fundo(criarResultado({
     classificacao: [
-      { cor: 'azul', nome: 'Ana', avatar: '🦊', detalhe: 'Chegou ao barco' },
+      { cor: 'azul', nome: 'Ana', avatar: '🦊', aparencia: { corpo: 'feminino', chapeu: 'palha', blusa: 'florida', baixo: 'saiaPregas' }, detalhe: 'Chegou ao barco' },
       { cor: 'vermelho', nome: 'Robô Vermelho', avatar: '🤖', detalhe: 'Faltaram 4 casas' },
-      { cor: 'amarelo', nome: 'Beto', avatar: '🐼', detalhe: 'Faltaram 12 casas' },
+      { cor: 'amarelo', nome: 'Beto', avatar: '🐼', aparencia: { corpo: 'masculino', chapeu: 'pirata', blusa: 'listrada', baixo: 'bermudaBolsos' }, detalhe: 'Faltaram 12 casas' },
       { cor: 'verde', nome: 'Robô Verde', avatar: '🤖', detalhe: 'Faltaram 20 casas' },
     ],
     aoJogarDeNovo: ir('#/partida'),

@@ -28,12 +28,17 @@ for (const nome of await readdir(saida)) if (nome.endsWith('.png') && querida(no
 const servidor = await createServer({ root: raiz, logLevel: 'error', server: { port: 5312, strictPort: true }, optimizeDeps: { entries: ['index.html'] } });
 await servidor.listen();
 const base = servidor.resolvedUrls.local[0];
-const navegador = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
-
+// Um navegador por medida: com WebGL, a captura trava nas abas em segundo plano de um mesmo navegador.
 try {
-  await Promise.all(Object.entries(MEDIDAS).map(([medida, viewport]) => percorrer(medida, viewport)));
+  await Promise.all(Object.entries(MEDIDAS).map(async ([medida, viewport]) => {
+    const navegador = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
+    try {
+      await percorrer(navegador, medida, viewport);
+    } finally {
+      await navegador.close();
+    }
+  }));
 } finally {
-  await navegador.close();
   await servidor.close();
 }
 
@@ -44,7 +49,7 @@ if (problemas.length) {
   console.log('Fluxo completo sem erros no console, sem rolagem horizontal e com alvos de 48 px.');
 }
 
-async function percorrer(medida, viewport) {
+async function percorrer(navegador, medida, viewport) {
   const contexto = await navegador.newContext({ viewport, deviceScaleFactor: DENSIDADE, hasTouch: true, locale: 'pt-BR' });
   const pagina = await contexto.newPage();
   pagina.on('console', (m) => ['error', 'warning'].includes(m.type()) && !m.text().includes('GPU stall') && problemas.push(`${medida} console: ${m.text()}`));
@@ -61,7 +66,7 @@ async function percorrer(medida, viewport) {
         const { width, height } = el.getBoundingClientRect();
         if (width && (width < 47.5 || height < 47.5)) lista.push(`alvo ${Math.round(width)}x${Math.round(height)}: ${el.textContent || el.getAttribute('aria-label')}`);
       }
-      for (const el of document.querySelectorAll('button, a.botao, h1, h2, h3, output, .item, .item b')) {
+      for (const el of document.querySelectorAll('button, a.botao, h1, h2, h3, output, .item, .item b, .ficha b')) {
         if (el.clientWidth && el.scrollWidth > el.clientWidth + 2) lista.push(`texto cortado: ${el.textContent}`);
       }
       return lista;
@@ -88,8 +93,13 @@ async function percorrer(medida, viewport) {
   const voltar = () => pagina.getByRole('link', { name: 'Voltar ao início' }).click();
   const menu = (nome) => pagina.getByRole('link', { name: nome, exact: true }).click();
 
+  const pedidos = [];
+  pagina.on('request', (req) => pedidos.push(req.url()));
+  const em3d = () => pedidos.some((url) => /three|scene\/boneco/.test(url));
+
   await pagina.goto(base);
   await semRolagem('início');
+  assert.equal(em3d(), false, 'o menu não carrega o 3D');
   await foto('01-inicio', false);
 
   // Jogadores: cadastrar, excluir e limite
@@ -105,6 +115,10 @@ async function percorrer(medida, viewport) {
   await pagina.getByLabel('Nome', { exact: true }).fill('Ana');
   await pagina.getByRole('radio', { name: 'Azul' }).click();
   await foto('07-jogadores-editor', false);
+  await botao('Mudar o boneco').click();
+  await pagina.getByRole('radio', { name: 'Menina' }).click();
+  await pagina.getByRole('radio', { name: 'Saia de pregas' }).click();
+  await botao('Pronto').click();
   await botao('Salvar').click();
   await cadastrar('Beto');
   await cadastrar('Carolina Maria');
@@ -114,6 +128,8 @@ async function percorrer(medida, viewport) {
   await pagina.getByRole('dialog').getByRole('button', { name: 'Excluir', exact: true }).click();
   await pagina.reload();
   assert.equal(await pagina.locator('.ficha').count(), 3, 'jogadores persistem');
+  const salvos = () => pagina.evaluate(() => JSON.parse(localStorage.getItem('fugavulcao.jogadores')));
+  assert.equal((await salvos())[0].aparencia.baixo, 'saiaPregas', 'o cadastro guarda o boneco');
   await foto('06-jogadores');
   await voltar();
 
@@ -132,6 +148,24 @@ async function percorrer(medida, viewport) {
   await campo('verde').pressSequentially('  Lia  ');
   await campo('verde').press('Enter');
   assert.equal(await campo('verde').inputValue(), 'Lia');
+
+  // O boneco de quem só digita o nome: prévia 3D, opções, surpresa.
+  await botao('Mudar o boneco, verde').click();
+  await pagina.locator('.previa canvas').waitFor();
+  assert.equal(em3d(), true);
+  await pagina.getByRole('radio', { name: 'Menina' }).click();
+  await pagina.getByRole('radio', { name: 'Chapéu de palha' }).click();
+  await pagina.getByRole('radio', { name: 'Blusa florida' }).click();
+  await pagina.getByRole('radio', { name: 'Saia', exact: true }).click();
+  const sobra = await pagina.locator('dialog[open]').evaluate((el) => el.scrollHeight - el.clientHeight);
+  if (sobra > 0) problemas.push(`${medida} editor do boneco: passa ${sobra} px`);
+  await foto('12-boneco', false);
+  const marcados = () => pagina.locator('.editor [aria-checked="true"]').evaluateAll((l) => l.map((b) => b.dataset.valor).join());
+  const antes = await marcados();
+  await botao('Surpresa!').click();
+  assert.notEqual(await marcados(), antes);
+  await pagina.getByRole('radio', { name: 'Chapéu de pirata' }).click();
+  await botao('Pronto').click();
 
   // Teclado virtual simulado: a janela encolhe com o campo em foco.
   await campo('verde').click();
@@ -165,6 +199,10 @@ async function percorrer(medida, viewport) {
   const config = JSON.parse(new URL(pagina.url()).searchParams.get('config'));
   assert.equal(config.participantes.length, 4);
   assert.deepEqual(config.participantes.filter((p) => p.tipo === 'humano').map((p) => p.nome).sort(), ['Ana', 'Lia']);
+  assert.equal(config.participantes.find((p) => p.nome === 'Lia').aparencia.chapeu, 'pirata');
+  assert.equal(config.participantes.find((p) => p.nome === 'Ana').aparencia.baixo, 'saiaPregas');
+  const robos = config.participantes.filter((p) => p.tipo === 'maquina').map((p) => p.aparencia);
+  assert.equal(new Set(robos.map((a) => a.blusa)).size, robos.length, 'robôs variados');
   assert.deepEqual(config.regras, {
     modo: 'rapido', cartasParaQuemEstaAtras: false, protecaoDepoisDoAtaque: false, castigosLeves: false,
     ninguemSai: false, miraAssistida: true, chegadaLivre: false,

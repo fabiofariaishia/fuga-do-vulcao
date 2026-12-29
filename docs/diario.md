@@ -11,3 +11,11 @@
 - Plano 001 entregue e gravado; alertas aceitos e contratos ajustados. Começam já as Ondas 3A (oráculo, `../jogo_tabuleiro-oraculo`) e 4 (Android, `../jogo_tabuleiro-android`). Cuidado: `D:/emuladores/parar.ps1` derruba o adb do tablet.
 - Frente música juntada no `main`: 8 faixas CC0 de aventura e `tensao()`. Ninguém ouviu ainda; o que conferir está em `docs/musica.md`. Na junção, trocar a faixa `paz` por `selva` em `tests/ui/armazenamento.test.ts:45`.
 - Frente telas juntada no `main` (92 testes de telas e música). Capturas reais em `docs/telas/` para o usuário aprovar.
+- Onda 4 (Android) juntada: ícone, abertura, botão voltar pronto para ligar, backup desligado. APK completo depende da partida.
+- Pedido do usuário: bonecos personalizáveis (corpo, chapéu, blusa, bermuda ou saia). Contrato no `main`; em execução nas frentes cena, telas e partida. Plano 001 aprovado pelo checker.
+- Frente cena juntada (37 testes; no Chrome do tablet, 60 quadros por segundo, mediana 16,7 ms). Frente partida pronta com motor e cena falsos (163 testes), trocando agora pela cena real. Roupas dos bonecos: sempre na cor do boneco (usuário).
+- Motor juntado no `main` em versão intermediária (`add9d16`): 95 testes passam; falha só a comparação de força dos robôs, em ajuste na frente regras. Partida e oráculo já podem usá-lo.
+- 18h48: primeiro vigia terminou com todas as frentes progredindo; segundo vigia armado.
+- O usuário se ausentou e autorizou o orquestrador a decidir as dúvidas dos agentes e aprovar o trabalho desta entrega sem consultá-lo. Decisões tomadas nesse período ficam aqui e em `docs/decisoes.md`, para ele revisar na volta.
+- Editor de bonecos juntado (69 testes de telas). A prévia 3D ainda usa desenho provisório; o definitivo vem da frente cena.
+- Conferência independente das regras juntada. Rodada funda (SEMENTES=20): 210 testes, nenhuma divergência. Restam 2 falhas em tests/bot (força do difícil e tempo do teste), com a frente regras. O Ludo atualizou voltar e som; a frente partida está trazendo o que serve.

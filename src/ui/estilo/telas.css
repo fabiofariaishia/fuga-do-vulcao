@@ -76,7 +76,12 @@ a.botao { text-decoration: none; text-align: center; line-height: 1.15; }
 .ficha { display: flex; align-items: center; gap: 12px; padding: 14px; background: var(--papel); border-left: 14px solid var(--c); box-shadow: 0 6px 0 #c9a46a, 0 14px 24px rgb(0 0 0 / .25); }
 .ficha .retrato { font-size: 3rem; }
 .ficha .quem { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ficha .quem b { font-size: 1.25rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+/* o `.quem b` do resultado corta com reticências; no cadastro o nome quebra a linha */
+.ficha .quem b { font-size: 1.25rem; font-weight: 600; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 500px) {
+  .ficha { gap: 8px; padding-inline: 10px; }
+  .ficha .retrato { font-size: 2.2rem; }
+}
 .ficha .quem small { color: #5e4636; font-size: .92rem; }
 .ui .vaga { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; border: 3px dashed rgb(255 255 255 / .6); background: rgb(255 255 255 / .08); color: #fff; font-weight: 600; font-size: 1.15rem; }
 .vaga .desenho { width: 30px; height: 30px; }
@@ -107,7 +112,13 @@ a.botao { text-decoration: none; text-align: center; line-height: 1.15; }
 .lugar-cartao.vazio { background: #e2d3b5; }
 .lugar-cartao > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lugar-cartao h3 { margin: 0; flex: 1 0 auto; font-size: 1.15rem; font-weight: 700; }
-.mini-explorador { width: 32px; height: 42px; flex: none; }
+/* o lápis avisa que o boneco da pessoa é de tocar */
+.mini-explorador { width: 48px; height: 60px; flex: none; }
+.ui .boneco-botao { position: relative; flex: none; padding: 2px 16px 2px 6px; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 4px 0 #d9bd85; color: var(--tinta); }
+.boneco-botao .lapis { position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: #ffbe2e; box-shadow: 0 2px 0 #a86f00; }
+.boneco-ficha { width: 42px; height: 54px; flex: none; }
+.ui .mudar-boneco { width: 100%; justify-content: flex-start; }
+.mudar-boneco .boneco-form, .mudar-boneco .boneco-form > .desenho { width: 48px; height: 60px; display: block; }
 .lugar-cartao > header .segmentos { flex: 1 1 100%; }
 .ui .quem-joga { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 4px 12px; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 4px 0 #d9bd85; color: var(--tinta); text-align: left; }
 .quem-joga b { flex: 1; min-width: 0; font-weight: 600; font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

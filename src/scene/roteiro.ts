@@ -1,41 +1,39 @@
-import { BASE } from '../engine/tabuleiro';
-import type { Evento } from '../engine/tipos';
+/** A ordem das animações de uma ação e o instante em que cada evento é avisado. */
+import type { Evento, Motivo } from '../engine/tipos';
+import type { AvisoDaCena } from './contrato';
 
 export type Moveu = Extract<Evento, { tipo: 'moveu' }>;
-export type Capturou = Extract<Evento, { tipo: 'capturou' }>;
-export type Chegou = Extract<Evento, { tipo: 'chegou' }>;
-
-/** Sons da jogada, chamados no tempo da animação. */
-export interface Aviso {
-  evento: (e: Evento) => void;
-  passo: () => void;
-}
 
 /** As animações que a cena sabe fazer. */
 export interface Palco {
-  caminhar(e: Moveu, pousou: (progresso: number) => void): Promise<void>;
-  capturar(e: Capturou): Promise<void>;
-  chegar(e: Chegou): void;
+  /** `grupo`: quem se move ao mesmo tempo. `pisou` a cada casa de quem vai andando. */
+  mover(grupo: Moveu[], pisou: () => void): Promise<void>;
+  efeito(e: Exclude<Evento, Moveu>): Promise<void>;
 }
 
-/**
- * Passa os eventos de um movimento para o palco, um de cada vez, e avisa o som no momento certo:
- * "moveu" ao terminar o caminho, "capturou" no início da queda e "chegou" depois do caminho.
- * A vitória fica para quem chama a comemoração.
- */
-export async function encenarJogada(eventos: Evento[], palco: Palco, aviso: Aviso): Promise<void> {
-  for (const evento of eventos) {
-    if (evento.tipo === 'moveu') {
-      await palco.caminhar(evento, () => {
-        if (evento.de !== BASE) aviso.passo();
-      });
+/** Nestes motivos, os movimentos seguidos acontecem juntos. */
+const JUNTOS: readonly Motivo[] = ['troca', 'redemoinho', 'vento', 'terremoto'];
+
+/** Andando, o aviso vem na chegada; voando, na decolagem; nos demais eventos, no começo. */
+export async function encenarJogada(eventos: Evento[], palco: Palco, aviso: AvisoDaCena): Promise<void> {
+  for (let i = 0; i < eventos.length; i++) {
+    const evento = eventos[i]!;
+    if (evento.tipo === 'rolou') continue;
+    if (evento.tipo !== 'moveu') {
       aviso.evento(evento);
-    } else if (evento.tipo === 'capturou') {
-      aviso.evento(evento);
-      await palco.capturar(evento);
-    } else if (evento.tipo === 'chegou') {
-      aviso.evento(evento);
-      palco.chegar(evento);
+      await palco.efeito(evento);
+      continue;
     }
+    const grupo = [evento];
+    while (JUNTOS.includes(evento.motivo)) {
+      const seguinte = eventos[i + 1];
+      if (seguinte?.tipo !== 'moveu' || seguinte.motivo !== evento.motivo) break;
+      grupo.push(seguinte);
+      i++;
+    }
+    const andando = grupo.every((e) => e.andando);
+    if (!andando) grupo.forEach((e) => aviso.evento(e));
+    await palco.mover(grupo, () => aviso.passo());
+    if (andando) grupo.forEach((e) => aviso.evento(e));
   }
 }

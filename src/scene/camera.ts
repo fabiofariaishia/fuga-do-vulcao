@@ -1,4 +1,4 @@
-/** Câmera que enquadra o tabuleiro na área livre da tela e orbita com limites. */
+/** Câmera que enquadra a ilha na área livre da tela e orbita com limites. */
 import { PerspectiveCamera, Vector3 } from 'three';
 import * as Vistas from './vista';
 import type { Movimento, Ponto, Vista } from './vista';
@@ -14,10 +14,14 @@ const LIMITE_GIRO = Math.PI / 4;
 const INCLINACAO_MIN = 0.08;
 const INCLINACAO_MAX = 0.95;
 
+/** O que precisa caber na tela: a ilha, o alto do vulcão, o barco atrás e a bandeja do dado. */
 const CANTOS: Vector3[] = [];
-for (const x of [-8.05, 8.05]) for (const z of [-8.05, 8.05]) for (const y of [-0.8, 0.2]) CANTOS.push(new Vector3(x, y, z));
-// altura dos peões nas bases de trás
-for (const x of [-6, 6]) CANTOS.push(new Vector3(x, 1.4, -6));
+for (let i = 0; i < 24; i++) {
+  const a = (i / 24) * Math.PI * 2;
+  CANTOS.push(new Vector3(12.7 * Math.cos(a), 0, 12.7 * Math.sin(a)));
+}
+CANTOS.push(new Vector3(0, 4.3, 0), new Vector3(1.9, 2.8, -13.6), new Vector3(3.6, 0, -13.4));
+CANTOS.push(new Vector3(11.9, 0, 10.2), new Vector3(10.2, 0, 11.9));
 
 export class CameraDoJogo {
   readonly camera = new PerspectiveCamera(30, 1, 1, 400);
@@ -49,9 +53,9 @@ export class CameraDoJogo {
     return this.inclinacao ?? this.inclinacaoPadrao();
   }
 
-  /** Em pé a vista é mais de cima, para o tabuleiro aproveitar a largura. */
+  /** Em pé a vista é mais de cima, para a ilha aproveitar a largura. */
   private inclinacaoPadrao(): number {
-    return this.area.altura >= this.area.largura ? 0.34 : 0.62;
+    return this.area.altura >= this.area.largura ? 0.52 : 0.66;
   }
 
   private get tela() {

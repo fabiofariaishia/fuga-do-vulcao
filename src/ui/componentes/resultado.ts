@@ -1,6 +1,6 @@
 import '../estilo/base.css';
 import './pausa-resultado.css';
-import type { Cor } from '../../shared/config';
+import type { Aparencia, Cor } from '../../shared/config';
 import { NOME_COR, SIMBOLO_COR } from '../cores';
 import { desenho, h } from '../dom';
 import { exploradorSVG } from '../desenhos';
@@ -9,6 +9,7 @@ export interface Colocado {
   cor: Cor;
   nome: string;
   avatar: string;
+  aparencia?: Aparencia;
   /** Texto curto opcional, como "Chegou ao barco · 2 cartas". */
   detalhe?: string;
 }
@@ -36,7 +37,7 @@ export function criarResultado(o: OpcoesResultado): HTMLElement {
           h('b', {}, c.nome),
           h('small', {}, `${SIMBOLO_COR[c.cor]} ${NOME_COR[c.cor]}${c.detalhe ? ` · ${c.detalhe}` : ''}`),
         ),
-        desenho(exploradorSVG(c.cor), 'desenho explorador-lugar'),
+        desenho(exploradorSVG(c.cor, c.aparencia), 'desenho explorador-lugar'),
       ),
     );
   });

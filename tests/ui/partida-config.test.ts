@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { AJUDAS, CORES, REGRAS_PADRAO, urlDaPartida, type Cor } from '../../src/shared/config';
+import { AJUDAS, APARENCIA_PADRAO, CORES, REGRAS_PADRAO, urlDaPartida, type Aparencia, type Cor } from '../../src/shared/config';
 import type { Jogador } from '../../src/ui/armazenamento';
-import { comEstilo, comModo, contar, distribuirAssentos, estiloDe, limparNome, montarConfig, regrasDoModo, type Assento, type Rascunho } from '../../src/ui/partida-config';
+import { aparenciasDosRobos } from '../../src/ui/aparencia';
+import { aparenciasDoRascunho, comEstilo, comModo, contar, distribuirAssentos, estiloDe, limparNome, montarConfig, regrasDoModo, type Assento, type Rascunho } from '../../src/ui/partida-config';
 
-const ana: Jogador = { id: 'a', nome: 'Ana', avatar: '🦊', corPreferida: 'azul' };
-const beto: Jogador = { id: 'b', nome: 'Beto', avatar: '🐼', corPreferida: 'azul' };
+const ana: Jogador = { id: 'a', nome: 'Ana', avatar: '🦊', corPreferida: 'azul', aparencia: { ...APARENCIA_PADRAO } };
+const beto: Jogador = { id: 'b', nome: 'Beto', avatar: '🐼', corPreferida: 'azul', aparencia: { ...APARENCIA_PADRAO } };
 const vazio: Assento = { tipo: 'vazio' };
 const humano = (jogadorId: string | null = null): Assento => ({ tipo: 'humano', jogadorId });
 const maquina: Assento = { tipo: 'maquina', nivel: 'medio' };
@@ -24,8 +25,8 @@ describe('montarConfig', () => {
     expect(m.ok).toBe(true);
     if (!m.ok) return;
     expect(m.config.participantes.map((p) => p.cor)).toEqual(CORES);
-    expect(m.config.participantes[3]).toEqual({ cor: 'azul', nome: 'Ana', avatar: '🦊', tipo: 'humano' });
-    expect(m.config.participantes[0]).toEqual({ cor: 'vermelho', nome: 'Robô Vermelho', avatar: '🤖', tipo: 'maquina', nivel: 'medio' });
+    expect(m.config.participantes[3]).toEqual({ cor: 'azul', nome: 'Ana', avatar: '🦊', tipo: 'humano', aparencia: APARENCIA_PADRAO });
+    expect(m.config.participantes[0]).toEqual({ cor: 'vermelho', nome: 'Robô Vermelho', avatar: '🤖', tipo: 'maquina', nivel: 'medio', aparencia: expect.any(Object) });
     expect(m.config.regras).toEqual(REGRAS_PADRAO.aventura);
     expect(urlDaPartida(m.config).startsWith('jogo.html?config=')).toBe(true);
   });
@@ -128,7 +129,7 @@ describe('nome do convidado', () => {
 
   it('não liga o nome digitado ao jogador cadastrado de mesmo nome', () => {
     const m = montarConfig({ ...rascunho({ vermelho: humano(), verde: maquina }), nomes: { vermelho: 'Ana' } }, [ana]);
-    expect(m.ok && m.config.participantes[0]).toEqual({ cor: 'vermelho', nome: 'Ana', avatar: '🙂', tipo: 'humano' });
+    expect(m.ok && m.config.participantes[0]).toEqual({ cor: 'vermelho', nome: 'Ana', avatar: '🙂', tipo: 'humano', aparencia: APARENCIA_PADRAO });
   });
 
   it('ignora o nome digitado em assento de robô ou de cadastrado', () => {
@@ -157,5 +158,25 @@ describe('modo e estilo', () => {
     const mexida = { ...desafio, miraAssistida: true };
     expect(comModo(mexida, 'aventura')).toEqual({ ...mexida, modo: 'aventura' });
     expect(mexida.modo).toBe('rapido');
+  });
+});
+
+describe('bonecos da montagem', () => {
+  const roupa: Aparencia = { corpo: 'feminino', chapeu: 'palha', blusa: 'colete', baixo: 'saia' };
+  const outra: Aparencia = { corpo: 'feminino', chapeu: 'pirata', blusa: 'florida', baixo: 'saiaPregas' };
+
+  it('pessoa digitada usa a roupa do lugar; cadastrada, a do cadastro', () => {
+    const r = { ...rascunho({ vermelho: humano(), verde: humano('a') }), aparencias: { vermelho: roupa, verde: roupa } };
+    const m = montarConfig(r, [{ ...ana, aparencia: outra }]);
+    expect(m.ok && m.config.participantes.map((p) => p.aparencia)).toEqual([roupa, outra]);
+  });
+
+  it('robôs recebem roupas que repetem o mínimo, iguais às mostradas nos cartões', () => {
+    const r = { ...rascunho({ vermelho: maquina, verde: humano(), amarelo: maquina }), aparencias: { verde: roupa } };
+    const [primeiro, segundo] = aparenciasDosRobos(2, [roupa]);
+    const m = montarConfig(r, []);
+    expect(m.ok && m.config.participantes.map((p) => p.aparencia)).toEqual([primeiro, roupa, segundo]);
+    const cartoes = aparenciasDoRascunho(r, []);
+    expect([cartoes.vermelho, cartoes.verde, cartoes.amarelo]).toEqual([primeiro, roupa, segundo]);
   });
 });

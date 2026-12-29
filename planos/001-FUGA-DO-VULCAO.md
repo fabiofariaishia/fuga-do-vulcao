@@ -1,5 +1,5 @@
 # 001 - Fuga do Vulcão: da junção ao tablet
-**Status:** PLANEJANDO
+**Status:** IMPLEMENTANDO
 **Modo:** LEVE (greenfield com base pronta; 1 planner e 1 checker)
 **Execução:** autorizada pelo usuário até o fim em 29/12/2026
 **Contratos dos agentes:** `~/.claude/skills/plano-multiagente-ondas/references/agentes.md`
@@ -20,6 +20,9 @@ Li o código do `main` (`ec02665`) e o andamento dos cinco worktrees, que mudam 
 - **Onda 7, critérios a mais:** quatro nomes digitados direto e quatro jogadores cadastrados; cada uma das seis ajudas ligada e desligada pela tela chega à partida.
 - **Onda 8, a mais:** medir de novo o tempo de partida com as durações finais da cena. Registrar a versão do WebView do emulador e do tablet: abaixo da 140, o Capacitor zera as variáveis de área segura.
 - **Onda 9 liberada:** uma frente por vez no aparelho, sem interromper o Ludo. Correção de desempenho é da cena, com testes e APK refeitos.
+
+- **Bonecos personalizáveis (pedido novo):** contrato `Aparencia` em `src/shared/config.ts`. Cena desenha as peças, telas fazem o editor com prévia, partida valida e repassa. Entra na Onda 1.
+- **Reconferência do checker:** APROVADO. Avisos: no catálogo, macaco dá a carta "ao último" e "Nem vem!" não vale para erupção.
 
 ## Alertas para a Onda 1
 

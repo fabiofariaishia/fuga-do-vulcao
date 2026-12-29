@@ -8,6 +8,7 @@ Registradas em 29/12/2026. Itens com "(usuário)" foram pedidos ou escolhidos po
 - **Tecnologia:** cópia da base do Ludo 3D (Three.js + TypeScript + Vite + Capacitor) em repositório separado; o Ludo não é alterado (usuário). Origem: commit `e376e36` do repositório `ludo-3d`.
 - **Partida:** todos no mesmo aparelho, sem internet, mas pronta para online depois (usuário). O motor não conhece tela, 3D, relógio nem `Math.random`; estado e ações são JSON.
 - **Participantes:** 2 a 4, qualquer mistura de pessoas e robôs, pelo menos 1 pessoa. Nome digitado direto; até 4 jogadores cadastrados. Robôs fácil, médio e difícil (usuário).
+- **Bonecos personalizáveis (usuário, 29/12/2026):** corpo feminino ou masculino e 4 opções de chapéu, de blusa e de parte de baixo (duas bermudas e duas saias), livres para os dois corpos. As roupas usam sempre a cor padrão do boneco, sem escolha de cor (usuário). Vale para quem é cadastrado e para quem só digita o nome; robôs recebem roupas variadas.
 - **Som:** botões separados no tabuleiro para ligar e desligar efeitos e música, e dois volumes independentes (usuário). A música muda para faixas de **aventura**, escolhidas sem precisar de confirmação dele (usuário, 29/12/2026); as do Ludo saem. Só licença que permita uso comercial e redistribuição (de preferência CC0).
 - **Também do Ludo (usuário):** salvar e retomar a partida, zoom por pinça com volta à vista padrão, em pé e deitado, APK agora e loja depois.
 - **Tablet:** Redmi Pad 2 liberado para testes durante o desenvolvimento (usuário, 29/12/2026). A sessão do Ludo usa o mesmo aparelho: uma frente por vez, sem mexer no app do Ludo nem interromper quem estiver jogando.
@@ -61,3 +62,8 @@ Registradas em 29/12/2026. Itens com "(usuário)" foram pedidos ou escolhidos po
 7. **Macaco:** a carta vai para o último colocado.
 8. **Desmorona:** só conta quem para na casa; atravessar não a derruba.
 9. **Fim:** se a lava pega todos juntos, o vencedor pode estar em casa coberta.
+10. **Limite de 4 casas na troca e no redemoinho:** nunca deixa a pessoa pior do que a troca deixaria. Se a conta do limite cair atrás do lugar da troca, vale o lugar da troca (da 65 para a 37, fica na 37).
+11. **No templo:** ataque em quem está na casa 0 não gasta defesa nem dá proteção, porque não há para onde recuar; a banana não pode ser deixada ali.
+12. **Troca entre dois na mesma casa** não é oferecida.
+13. **Ordem de jogada:** a lista de jogadores é girada para começar por quem foi sorteado.
+14. **Eventos:** quem voa tem no `caminho` só o destino; casa que desmorona não emite `caiu`; não há `passouVez` quando o jogo acaba; o vencedor não recebe `eliminado` quando a lava pega todos.
