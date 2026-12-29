@@ -127,5 +127,5 @@ Quem tiver o APK de depuração instalado terá de desinstalá-lo antes de insta
 ## Ainda não conferido
 
 - O [teste no emulador](emulador.md) usou um APK anterior a correções da faixa no recorte da câmera, da letra em 1,3x e do voltar com carta escolhida; elas não foram testadas de novo lá.
-- Desempenho no APK e som no aparelho.
+- No tablet, o desempenho só foi medido pelo Chrome (ver [cena.md](cena.md)); faltam o desempenho no APK e o som no aparelho.
 - As faixas de música ainda não foram ouvidas na escolha (ver [musica.md](musica.md)).
