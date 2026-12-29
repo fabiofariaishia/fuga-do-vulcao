@@ -1,5 +1,5 @@
 # 001 - Fuga do Vulcão: da junção ao tablet
-**Status:** IMPLEMENTANDO
+**Status:** IMPLEMENTANDO (só falta a Onda 9 no aparelho, que depende do usuário)
 **Modo:** LEVE (greenfield com base pronta; 1 planner e 1 checker)
 **Execução:** autorizada pelo usuário até o fim em 29/12/2026
 **Contratos dos agentes:** `~/.claude/skills/plano-multiagente-ondas/references/agentes.md`
