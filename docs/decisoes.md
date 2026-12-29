@@ -10,7 +10,7 @@ Registradas em 29/12/2026. Itens com "(usuário)" foram pedidos ou escolhidos po
 - **Participantes:** 2 a 4, qualquer mistura de pessoas e robôs, pelo menos 1 pessoa. Nome digitado direto; até 4 jogadores cadastrados. Robôs fácil, médio e difícil (usuário).
 - **Som:** botões separados no tabuleiro para ligar e desligar efeitos e música, e dois volumes independentes (usuário). A música muda para faixas de **aventura**, escolhidas sem precisar de confirmação dele (usuário, 29/12/2026); as do Ludo saem. Só licença que permita uso comercial e redistribuição (de preferência CC0).
 - **Também do Ludo (usuário):** salvar e retomar a partida, zoom por pinça com volta à vista padrão, em pé e deitado, APK agora e loja depois.
-- **Tablet:** testes no aparelho ficam para depois; ele está em uso com o Ludo (usuário).
+- **Tablet:** Redmi Pad 2 liberado para testes durante o desenvolvimento (usuário, 29/12/2026). A sessão do Ludo usa o mesmo aparelho: uma frente por vez, sem mexer no app do Ludo nem interromper quem estiver jogando.
 - **Marcas:** Fireball Island, Jumanji e Mario Party serviram só de inspiração. Nomes, textos, personagens e arte são nossos.
 
 ## Regras
