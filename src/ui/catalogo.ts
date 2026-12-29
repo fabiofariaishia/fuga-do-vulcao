@@ -50,7 +50,7 @@ export const CATALOGO_CASAS: Readonly<Record<TipoCasa, ItemCatalogo>> = {
     bola(24, 24, 20, '#2e9e4f') + linha('M34 19a11 11 0 1 0 1 9', '#fff', 5) + forma('M39 11v13H26z', '#fff')),
   buraco: item('Buraco', 'Caiu! Volte 4 casas.', 'ruim',
     `<ellipse cx="24" cy="30" rx="20" ry="12" fill="#b98a55"/><ellipse cx="24" cy="31" rx="14" ry="8" fill="#1c100a"/>` + linha('M24 3v14M18 12l6 7 6-7', '#d92b1f', 4)),
-  areiaMovedica: item('Areia movediça', 'Presa! Sai com número par ou na 3ª tentativa.', 'ruim',
+  areiaMovedica: item('Areia movediça', 'Sai com número par, ou na 3ª tentativa (2ª se leves).', 'ruim',
     `<ellipse cx="24" cy="33" rx="21" ry="11" fill="#e0b25a"/>` + linha('M11 33c4-5 9 3 14 0s8-3 11 0', '#8d6326', 2.5) + forma('M19 31V15a2.500 2.500 0 0 1 5 0v6-11a2.500 2.500 0 0 1 5 0v12l3-4c3-2 5 1 3 3l-5 9v3H19z', '#f2c09a')),
   redemoinho: item('Redemoinho', 'Troca de lugar com quem está em último.', 'ruim',
     bola(24, 24, 20, '#3b7fd4') + linha('M24 24c3 0 3 5-1 5-6 0-7-10 1-11 10-1 13 12 4 17-12 6-24-7-17-18 5-8 17-10 25-4', '#fff', 3.5)),

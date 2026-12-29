@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Acao, EstadoJogo } from '../../src/engine/tipos';
 import { estadoBase, FIM, montar } from './apoio';
 
@@ -244,15 +244,45 @@ describe('Partida: ligação com a cena', () => {
     expect(p.contextos.get('venceu')).toEqual({ humano: true });
   });
 
-  it('a bola de fogo soa com a duração do voo e a faixa só conta o resultado depois', async () => {
+  // lenta, normal e rápida
+  it.each([1.5, 1, 0.5])('ritmo %s: a faixa conta o resultado quando a bola cai, e o som dura o voo', async (fator) => {
+    vi.useFakeTimers();
     const bola = { tipo: 'bolaDeFogo' as const, cor: 'vermelho' as const, angulo: 0, forca: 0, impacto: { x: 0, z: 0 }, atingidos: [] };
-    const p = montar({ inicial: estadoBase({ fase: 'mirar' }), passos: [{ ...FIM, eventos: [bola] }] });
-    await p.assentar();
+    const p = montar({ inicial: estadoBase({ fase: 'mirar' }), passos: [{ ...FIM, eventos: [bola] }], fator });
+    await vi.advanceTimersByTimeAsync(10);
     p.partida.lancarBola();
+    await vi.advanceTimersByTimeAsync(10_000);
     await p.fim;
-    expect(p.contextos.get('bolaDeFogo')!.duracaoMs).toBe(1000);
-    const faixa = p.log.indexOf('faixa Bola de fogo de Marina');
-    expect(faixa).toBeGreaterThan(p.log.indexOf('espera 1000'));
-    expect(p.log.indexOf('espera 1000')).toBeGreaterThan(-1);
+    vi.useRealTimers();
+    expect(p.contextos.get('bolaDeFogo')!.duracaoMs).toBe(1000 * fator);
+    expect(p.instantes.faixa! - p.instantes.voo!).toBe(1000 * fator);
+  });
+});
+
+describe('Partida: faixa e carta escolhida', () => {
+  it('dispensar a faixa durante a animação não deixa esperando depois', async () => {
+    const eventos = [{ tipo: 'caiu' as const, cor: 'vermelho' as const, casa: 9, efeito: 'buraco' as const }];
+    const p = montar({ passos: [{ ...FIM, eventos }], dispensarNaAnimacao: true });
+    await p.assentar();
+    p.partida.lancarDado();
+    await p.assentar();
+    expect(p.vencedor()).toBe('vermelho');
+  });
+
+  it('largarCarta desfaz a escolha e apaga os destaques', async () => {
+    const p = montar({
+      inicial: estadoBase({}, ['ima']),
+      legais: () => [{ tipo: 'rolar' }, { tipo: 'usarCarta', indice: 0, alvo: 'amarelo' }],
+    });
+    await p.assentar();
+    p.partida.largarCarta();
+    expect(p.partida.cartaEscolhida).toBe(false);
+    p.partida.tocarCarta(0);
+    expect(p.partida.cartaEscolhida).toBe(true);
+    p.partida.largarCarta();
+    expect(p.partida.cartaEscolhida).toBe(false);
+    expect(p.destaques().jogadores).toEqual([]);
+    expect(p.pedido()).toMatchObject({ tipo: 'jogar', escolhida: null });
+    expect(p.acoes).toEqual([]);
   });
 });

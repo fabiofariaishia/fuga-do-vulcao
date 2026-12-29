@@ -35,9 +35,16 @@ export interface Montagem {
   quem?: Participante[];
   /** Resposta de "Ver até o fim" quando não resta pessoa. */
   verAteOFim?: boolean;
+  /** Com ele, a cena falsa gasta tempo de verdade, no ritmo dado (usar com relógio falso). */
+  fator?: number;
+  /** A pessoa toca na faixa enquanto a cena ainda anima. */
+  dispensarNaAnimacao?: boolean;
 }
 
-export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, opcoes, quem = participantes, verAteOFim = true }: Montagem = {}) {
+export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, opcoes, quem = participantes, verAteOFim = true, fator, dispensarNaAnimacao }: Montagem = {}) {
+  const instantes: { voo?: number; faixa?: number } = {};
+  let dispensar = () => {};
+  const passar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms * fator!));
   const log: string[] = [];
   const acoes: Acao[] = [];
   const salvos: EstadoJogo[] = [];
@@ -49,7 +56,7 @@ export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, o
   let destaques = { casas: [] as number[], jogadores: [] as string[] };
   const fila = [...passos];
   const cena = {
-    duracaoDoDado: 850,
+    duracaoDoDado: 850 * (fator ?? 1),
     posicionar: () => void log.push('posicionar'),
     levarDado: async () => {},
     rolarDado: async (v: number[]) => void log.push(`rola ${v}`),
@@ -62,12 +69,24 @@ export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, o
     mostrarMira: (m: { angulo: number; forca: number }) => void log.push(`mira ${m.angulo} ${m.forca}`),
     miraDoArrasto: (i: { x: number; y: number }, a: { x: number; y: number }) => ({ angulo: a.x - i.x, forca: a.y - i.y }),
     sairDaMira: () => void log.push('sai da mira'),
-    encenar: async (eventos: Evento[], _e: EstadoJogo, aviso: { evento(e: Evento): void; passo(): void }) => {
+    encenar: async (eventos: Evento[], _e: EstadoJogo, aviso: { evento(e: Evento): void; passo(): void; impacto?(): void }) => {
       log.push(`encena ${eventos.map((e) => e.tipo)}`);
-      eventos.forEach((e) => aviso.evento(e));
+      for (const e of eventos) {
+        if (e.tipo === 'bolaDeFogo') instantes.voo = Date.now();
+        aviso.evento(e);
+        if (e.tipo !== 'bolaDeFogo') continue;
+        if (fator) await passar(1000);
+        aviso.impacto?.();
+      }
+      if (dispensarNaAnimacao) dispensar();
     },
     comemorar: async () => void log.push('comemora'),
-    esperar: async (ms: number) => void log.push(`espera ${ms}`),
+    esperar: async (ms: number) => {
+      log.push(`espera ${ms}`);
+      // a pausa da faixa não termina sozinha quando o teste é sobre dispensar
+      if (dispensarNaAnimacao && ms === 2600) await new Promise(() => {});
+      if (fator) await passar(ms);
+    },
     vistaPadrao: async () => void log.push('vista padrão'),
   };
   const tela = {
@@ -75,8 +94,13 @@ export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, o
     mensagem: (t: string) => void log.push(`msg ${t}`),
     dados: () => {},
     pedir: (p: Pedido | null) => void pedidos.push(p),
-    explicar: (f: { titulo: string } | null) => void (faixas.push(f?.titulo ?? null), f && log.push(`faixa ${f.titulo}`)),
-    dispensada: () => new Promise<void>(() => {}),
+    explicar: (f: { titulo: string } | null) => {
+      faixas.push(f?.titulo ?? null);
+      if (!f) return;
+      log.push(`faixa ${f.titulo}`);
+      instantes.faixa = Date.now();
+    },
+    dispensada: () => new Promise<void>((r) => (dispensar = r)),
   };
   const efeitos = {
     definir: () => {},
@@ -112,7 +136,7 @@ export function montar({ inicial = estadoBase(), passos = [FIM], legais, robo, o
   const partida = new Partida(inicial, quem, deps, opcoes);
   const fim = partida.jogar();
   return {
-    partida, fim, log, acoes, salvos, pedidos, faixas, sons, contextos,
+    partida, fim, log, acoes, salvos, pedidos, faixas, sons, contextos, instantes,
     vencedor: () => vencedor,
     destaques: () => destaques,
     pedido: () => pedidos.at(-1),

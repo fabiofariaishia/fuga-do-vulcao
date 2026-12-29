@@ -19,12 +19,14 @@ const de = (item: ItemCatalogo, mudancas: Partial<Faixa> = {}): Faixa => ({
 });
 
 /** `null`: o que se vê na ilha já basta. */
-export function explicar(evento: Evento, nome: (cor: Cor) => string): Faixa | null {
+export function explicar(evento: Evento, nome: (cor: Cor) => string, regras?: { castigosLeves: boolean }): Faixa | null {
   switch (evento.tipo) {
-    case 'caiu':
-      return evento.efeito === 'comum' || evento.efeito === 'inicio' || evento.efeito === 'barco'
-        ? null
-        : de(CATALOGO_CASAS[evento.efeito]);
+    case 'caiu': {
+      if (evento.efeito === 'comum' || evento.efeito === 'inicio' || evento.efeito === 'barco') return null;
+      // na partida se sabe a regra: diz em qual tentativa a areia solta
+      const texto = `Presa! Sai com número par ou na ${regras?.castigosLeves ? '2ª' : '3ª'} tentativa.`;
+      return de(CATALOGO_CASAS[evento.efeito], evento.efeito === 'areiaMovedica' && regras ? { texto } : {});
+    }
     case 'ganhouCarta': {
       const carta = CATALOGO_CARTAS[evento.carta];
       return de(carta, { titulo: `${nome(evento.cor)} ganhou: ${carta.nome}` });

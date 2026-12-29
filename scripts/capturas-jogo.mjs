@@ -94,6 +94,8 @@ const CENAS = {
   alvo: ['alvo', (p) => abrirCarta(p, '#opcoes .alvo-botao')],
   numero: ['numero', (p) => abrirCarta(p, '#opcoes .valor')],
   faixa: ['jogar', async (p) => {
+    // logo depois de o painel aparecer o toque é ignorado (proteção do toque duplo)
+    await p.waitForTimeout(400);
     await p.locator('#lancar').tap({ force: true });
     await p.waitForSelector('#faixa:not([hidden])').catch(() => {});
   }],

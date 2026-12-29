@@ -8,6 +8,7 @@ import { CATALOGO_CARTAS, CATALOGO_CASAS } from '../ui/catalogo';
 import type { Faixa } from './faixa';
 import type { Pedido, TelaDaPartida } from './partida';
 import { avisoDaLava, posicoes } from './placar';
+import { criarTrava } from './trava';
 
 /** O que os botões do painel pedem à partida. */
 export interface Comandos {
@@ -88,6 +89,7 @@ export class Hud implements TelaDaPartida {
   private valores: number[] = [6];
   private avisoFixo = '';
   private aoDispensar: (() => void)[] = [];
+  private trava = criarTrava();
   private mira: { forca: HTMLInputElement; numero: HTMLElement } | null = null;
 
   constructor(private participantes: Participante[]) {
@@ -105,6 +107,13 @@ export class Hud implements TelaDaPartida {
 
   ligar(comandos: Comandos): void {
     this.comandos = comandos;
+  }
+
+  /** Escolha que gasta a vez: não vale logo depois de o painel mudar (toque duplo). */
+  private escolha(acao: () => void): () => void {
+    return () => {
+      if (this.trava.livre()) acao();
+    };
   }
 
   private nome(cor: Cor): string {
@@ -192,12 +201,13 @@ export class Hud implements TelaDaPartida {
       return;
     }
     this.mira = null;
+    this.trava.mudou();
     if (!pedido) opcoes.replaceChildren(this.dado(false));
     else if (pedido.tipo === 'jogar') opcoes.replaceChildren(...this.jogada(pedido));
     else if (pedido.tipo === 'caminho') {
       opcoes.replaceChildren(
         ...pedido.opcoes.map(({ casa, curto }) =>
-          h('button', { type: 'button', class: `caminho ${curto ? 'curto' : 'longo'}`, onclick: () => this.comandos?.escolherCaminho(casa) },
+          h('button', { type: 'button', class: `caminho ${curto ? 'curto' : 'longo'}`, onclick: this.escolha(() => this.comandos?.escolherCaminho(casa)) },
             h('b', {}, curto ? 'Atalho' : 'Trilha'),
             curto ? 'mais curto e perigoso' : 'mais longo e seguro'),
         ),
@@ -208,7 +218,7 @@ export class Hud implements TelaDaPartida {
   private dado(ligado: boolean): HTMLButtonElement {
     const botao = h(
       'button',
-      { type: 'button', id: 'lancar', onclick: () => this.comandos?.lancarDado() },
+      { type: 'button', id: 'lancar', onclick: this.escolha(() => this.comandos?.lancarDado()) },
       h('span', { class: 'faces', 'aria-hidden': 'true' }, ...this.valores.map(face)),
       h('span', {}, ligado ? 'Lançar o dado' : 'Aguarde'),
     );
@@ -235,13 +245,13 @@ export class Hud implements TelaDaPartida {
     const usavel = pedido.cartas[pedido.escolhida]!.usavel;
     const escolhas = pedido.alvos.length
       ? pedido.alvos.map((cor) =>
-          h('button', { type: 'button', class: 'alvo-botao', style: `--cor: var(--${cor})`, onclick: () => this.comandos?.escolherAlvo(cor) },
+          h('button', { type: 'button', class: 'alvo-botao', style: `--cor: var(--${cor})`, onclick: this.escolha(() => this.comandos?.escolherAlvo(cor)) },
             `${SIMBOLO_COR[cor]} ${this.nome(cor)}`))
       : pedido.valores.length
         ? pedido.valores.map((v) =>
-            h('button', { type: 'button', class: 'valor', 'aria-label': `Tirar ${v}`, onclick: () => this.comandos?.escolherValor(v) }, face(v)))
+            h('button', { type: 'button', class: 'valor', 'aria-label': `Tirar ${v}`, onclick: this.escolha(() => this.comandos?.escolherValor(v)) }, face(v)))
         : usavel
-          ? [h('button', { type: 'button', class: 'principal', onclick: () => this.comandos?.usarCarta() }, 'Usar carta')]
+          ? [h('button', { type: 'button', class: 'principal', onclick: this.escolha(() => this.comandos?.usarCarta()) }, 'Usar carta')]
           : [];
     const voltar = h('button', {
       type: 'button', class: 'secundario', onclick: () => this.comandos?.tocarCarta(pedido.escolhida!),
@@ -262,7 +272,7 @@ export class Hud implements TelaDaPartida {
     controle.addEventListener('input', () => this.comandos?.definirForca(Number(controle.value)));
     this.mira = { forca: controle, numero };
     const lancar = h('button', { type: 'button', class: 'principal grande' }, 'Lançar!');
-    aoSoltar(lancar, () => this.comandos?.lancarBola());
+    aoSoltar(lancar, this.escolha(() => this.comandos?.lancarBola()));
     return [
       h('label', { class: 'forca' }, h('span', {}, 'Força ', numero), controle),
       h('div', { class: 'mira-botoes' },

@@ -52,6 +52,7 @@ async function recarregar(fase, seletor) {
   if (antes?.estado.fase !== fase || antes.estado.lancamentos < 1) return;
   await pagina.reload();
   await pagina.waitForSelector(seletor);
+  await pagina.waitForTimeout(400);
   const depois = await salva();
   recarregadas[fase] = JSON.stringify(antes.estado) === JSON.stringify(depois.estado);
   recarregadasRoupa.push(await vestido());
@@ -85,6 +86,8 @@ try {
   let vencedor = null;
   while (!vencedor && Date.now() - comeco < 9 * 60000) {
     await pagina.waitForSelector(PRONTO);
+    // o jogo ignora escolhas nos 350 ms seguintes à troca do painel (toque duplo): toca no tempo de uma pessoa
+    await pagina.waitForTimeout(400);
     if (await visivel('#janela:not([hidden])')) {
       const titulo = await pagina.locator('#janela-titulo').textContent();
       if (titulo.includes('venceu')) vencedor = titulo;
@@ -123,6 +126,7 @@ try {
         await cartas.first().tap({ force: true });
         const escolha = '#opcoes .escolhas button:not(.secundario)';
         if (await visivel(escolha)) {
+          await pagina.waitForTimeout(400);
           contagem.cartas++;
           await tocar(escolha);
           continue;
@@ -138,6 +142,8 @@ try {
     await tocar('#janela-principal');
     await pagina.waitForSelector('#janela', { state: 'hidden' });
     await pagina.waitForSelector(PRONTO);
+    // o jogo ignora escolhas nos 350 ms seguintes à troca do painel (toque duplo): toca no tempo de uma pessoa
+    await pagina.waitForTimeout(400);
     aparencia.naRevanche = await vestido();
   }
   console.log(JSON.stringify({

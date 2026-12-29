@@ -18,7 +18,8 @@ interface ItemCatalogo { nome: string; texto: string; tom: 'bom' | 'ruim' | 'neu
 - **Nova partida:** contadores ou cartões; modo (Aventura ou Rápido) independente do estilo (`estiloDe`, `comEstilo`, `comModo` em `partida-config.ts`); "Personalizar" abre as seis ajudas; escolha da música com trecho. A última montagem é lembrada.
 - **Como jogar:** páginas curtas, com os ícones e textos do catálogo.
 - **Ajustes:** efeitos e música com chave e volume separados, faixa, vibração, velocidade e reduzir movimento.
-- `#/pausa` e `#/resultado` são demonstrações dos componentes `criarPausa` e `criarResultado`.
+- **Créditos** (botão em Ajustes): músicas, lidas de `public/musicas/CREDITOS.md`, e a fonte Fredoka com a licença dentro do app.
+- `#/pausa` e `#/resultado` são demonstrações dos componentes `criarPausa` e `criarResultado`, só em desenvolvimento.
 
 ## Bonecos
 

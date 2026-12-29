@@ -57,6 +57,7 @@ export function telaAjustes(): Tela {
             (v) => mudar('velocidade', v)),
           interruptor('Reduzir movimento', 'Menos giros, saltos e tremores.', inicial.reduzirMovimento, (v) => mudar('reduzirMovimento', v)),
         ),
+        h('a', { class: 'botao creditos-botao', href: '#/creditos' }, 'Créditos'),
         aviso,
       ),
     ),

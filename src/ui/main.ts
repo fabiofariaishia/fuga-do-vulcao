@@ -5,7 +5,7 @@ import { aplicarMovimento, type Tela } from './contexto';
 import { ligarSomDosBotoes } from './toque';
 import { telaAjustes } from './telas/ajustes';
 import { telaComoJogar } from './telas/como-jogar';
-import { telaPausa, telaResultado } from './telas/demonstracoes';
+import { telaCreditos } from './telas/creditos';
 import { telaInicio } from './telas/inicio';
 import { telaJogadores } from './telas/jogadores';
 import { telaPartida } from './telas/partida';
@@ -20,8 +20,7 @@ const ROTAS: Record<string, () => Tela> = {
   '#/partida': telaPartida,
   '#/como-jogar': telaComoJogar,
   '#/ajustes': telaAjustes,
-  '#/pausa': telaPausa,
-  '#/resultado': telaResultado,
+  '#/creditos': telaCreditos,
 };
 
 const app = document.getElementById('app')!;
@@ -45,3 +44,11 @@ function navegar(): void {
 aplicarMovimento();
 window.addEventListener('hashchange', navegar);
 navegar();
+
+// demonstrações dos componentes, só em desenvolvimento: ficam fora do app
+if (import.meta.env.DEV) {
+  void import('./telas/demonstracoes').then(({ telaPausa, telaResultado }) => {
+    Object.assign(ROTAS, { '#/pausa': telaPausa, '#/resultado': telaResultado });
+    if (window.location.hash in ROTAS) navegar();
+  });
+}

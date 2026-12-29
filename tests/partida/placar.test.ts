@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { avisoDaLava, lavaPerto, posicoes } from '../../src/partida/placar';
+import { BARCO } from '../../src/engine/trilha';
+import { avisoDaLava, lavaPerto, posicoes, textoDaVitoria } from '../../src/partida/placar';
 import { explicar } from '../../src/partida/faixa';
 import { estadoBase } from './apoio';
 
@@ -23,6 +24,18 @@ describe('posições na corrida', () => {
   it('quem venceu é o primeiro', () => {
     expect(posicoes({ ...com([59, 59]), vencedor: 'verde' }).get('verde')).toBe(1);
     expect(posicoes({ ...com([59, 59]), vencedor: 'verde' }).get('vermelho')).toBe(2);
+  });
+});
+
+describe('texto da vitória', () => {
+  it('quem está no barco chegou primeiro', () => {
+    expect(textoDaVitoria({ ...com([BARCO, 3]), vencedor: 'vermelho' })).toBe('Chegou primeiro ao barco.');
+  });
+
+  it('fora do barco, a lava tirou os outros', () => {
+    expect(textoDaVitoria({ ...com([30, 3], [{}, { eliminado: true }]), vencedor: 'vermelho' })).toBe(
+      'A lava pegou os outros: venceu quem foi mais longe.',
+    );
   });
 });
 
@@ -70,6 +83,16 @@ describe('faixa de explicação', () => {
     const bola = { tipo: 'bolaDeFogo', cor: 'vermelho', angulo: 0, forca: 0, impacto: { x: 0, z: 0 } } as const;
     expect(explicar({ ...bola, atingidos: ['amarelo'] }, nome)?.texto).toBe('Acertou: Robô!');
     expect(explicar({ ...bola, atingidos: [] }, nome)?.texto).toBe('Não acertou ninguém.');
+  });
+
+  it.each([
+    [false, '3ª'],
+    [true, '2ª'],
+  ])('areia com castigos leves %s: diz que sai na %s tentativa', (leves, qual) => {
+    const caiu = { tipo: 'caiu', cor: 'vermelho', casa: 21, efeito: 'areiaMovedica' } as const;
+    const texto = explicar(caiu, nome, { castigosLeves: leves })!.texto;
+    expect(texto).toContain(`na ${qual} tentativa`);
+    expect(texto.length).toBeLessThanOrEqual(60);
   });
 
   it('chegada exata: avisa quando passa do barco', () => {

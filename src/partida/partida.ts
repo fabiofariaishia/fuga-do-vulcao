@@ -345,22 +345,29 @@ export class Partida {
   private async animar(acao: Acao, eventos: Evento[], pessoaAqui: boolean): Promise<void> {
     const { cena, tela, efeitos } = this.deps;
     const contexto = { humano: pessoaAqui };
-    let explicou = false;
+    /** Criada junto com a faixa: quem a dispensa durante a animação não espera depois. */
+    let dispensada: Promise<void> | null = null;
+    const mostrar = (faixa: Faixa | null) => {
+      if (!faixa) return;
+      dispensada = tela.dispensada();
+      tela.explicar(faixa);
+    };
+    /** O resultado da bola de fogo, guardado até ela cair. */
+    let daBola: Faixa | null = null;
     const aviso = {
       passo: () => efeitos.passo(),
+      impacto: () => mostrar(daBola),
       evento: (e: Evento) => {
-        const faixa = explicar(e, (cor) => this.participante(cor).nome);
-        if (faixa) explicou = true;
+        const faixa = explicar(e, (cor) => this.participante(cor).nome, this.estado.regras);
         if (e.tipo === 'bolaDeFogo') {
-          // o ritmo da cena também vale para o voo; o resultado só é contado quando a bola cai
-          const voo = (VOO_NORMAL * cena.duracaoDoDado) / DADO_NORMAL;
-          efeitos.evento(e, { ...contexto, duracaoMs: voo });
-          void cena.esperar(voo).then(() => tela.explicar(faixa));
+          daBola = faixa;
+          // o som corre no relógio real: o voo já vem no ritmo escolhido
+          efeitos.evento(e, { ...contexto, duracaoMs: (VOO_NORMAL * cena.duracaoDoDado) / DADO_NORMAL });
           return;
         }
         // na vitória, vibra se quem venceu é uma pessoa
         efeitos.evento(e, e.tipo === 'venceu' ? { humano: this.participante(e.cor).tipo === 'humano' } : contexto);
-        if (faixa) tela.explicar(faixa);
+        mostrar(faixa);
       },
     };
     const encenar = async (lista: Evento[]) => {
@@ -378,8 +385,8 @@ export class Partida {
     await encenar(eventos.slice(i + 1));
     this.medirTensao();
     tela.atualizar(this.estado);
-    if (explicou) {
-      await Promise.race([cena.esperar(PAUSA_DA_FAIXA), tela.dispensada()]);
+    if (dispensada) {
+      await Promise.race([cena.esperar(PAUSA_DA_FAIXA), dispensada]);
       tela.explicar(null);
     }
   }

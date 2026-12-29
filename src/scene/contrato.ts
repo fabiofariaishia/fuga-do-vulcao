@@ -12,6 +12,8 @@ export interface AvisoDaCena {
   evento(e: Evento): void;
   /** Cada casa pisada. */
   passo(): void;
+  /** A bola de fogo chegou ao chão: hora de contar o resultado. */
+  impacto?(): void;
 }
 
 export interface ContratoCena {

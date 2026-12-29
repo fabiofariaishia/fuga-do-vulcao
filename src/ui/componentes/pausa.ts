@@ -36,8 +36,8 @@ export function criarPausa(o: OpcoesPausa): HTMLElement {
         interruptor('Vibração', '', ajustes.vibracao, mudar('vibracao')),
       ),
       h('div', { class: 'acoes' },
-        h('button', { type: 'button', class: 'botao', onclick: () => confirmar('Reiniciar partida?', 'O andamento atual será perdido.', 'Reiniciar', o.aoReiniciar) }, 'Reiniciar'),
-        h('button', { type: 'button', class: 'botao vermelho', onclick: () => confirmar('Sair da partida?', 'O andamento atual será perdido.', 'Sair', o.aoSair) }, 'Sair'),
+        h('button', { type: 'button', class: 'botao', onclick: () => confirmar('Reiniciar partida?', 'A partida atual recomeça do início.','Reiniciar', o.aoReiniciar) }, 'Reiniciar'),
+        h('button', { type: 'button', class: 'botao vermelho', onclick: () => confirmar('Sair da partida?', 'Ela fica salva para você continuar depois.','Sair', o.aoSair) }, 'Sair'),
       ),
     ),
   );

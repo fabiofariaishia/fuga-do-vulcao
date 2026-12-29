@@ -20,7 +20,7 @@ import { Gestos, ToqueDuplo } from './gestos';
 import { Hud } from './hud';
 import { ICONES_DO_SOM } from './icones';
 import { Partida } from './partida';
-import { posicoes } from './placar';
+import { posicoes, textoDaVitoria } from './placar';
 import { montarControlesDeSom } from './som-controles';
 import { oQueVoltarFaz, type JanelaAberta } from './voltar';
 
@@ -116,7 +116,8 @@ async function iniciar(): Promise<void> {
     });
     hud.abrirJanela({
       titulo: 'Sair da partida?',
-      texto: 'Ela fica salva para você continuar depois.',
+      // na comemoração a partida já foi apagada: não há o que continuar
+      texto: terminou ? 'A corrida já acabou.' : 'Ela fica salva para você continuar depois.',
       principal: ['Continuar jogando', continuar],
       outro: ['Sair', sairParaMenu],
     });
@@ -171,7 +172,7 @@ async function iniciar(): Promise<void> {
         const lugares = posicoes(fim);
         hud.abrirJanela({
           titulo: `🏆 ${vencedor.nome} venceu!`,
-          texto: 'Chegou primeiro ao barco.',
+          texto: textoDaVitoria(fim),
           lista: emOrdem
             .map((p) => ({ cor: p.cor, nome: p.nome, posicao: lugares.get(p.cor)! }))
             .sort((a, b) => a.posicao - b.posicao),

@@ -19,6 +19,13 @@ export function lavaPerto({ lava, jogadores }: EstadoJogo, pessoas: readonly Cor
   );
 }
 
+/** O que o resultado diz sobre a vitória. */
+export function textoDaVitoria({ jogadores, vencedor }: EstadoJogo): string {
+  return jogadores.find((j) => j.cor === vencedor)?.casa === BARCO
+    ? 'Chegou primeiro ao barco.'
+    : 'A lava pegou os outros: venceu quem foi mais longe.';
+}
+
 export function avisoDaLava({ lava, rodada, rodadaDaLava }: EstadoJogo): string {
   if (lava >= 0) return 'A lava está subindo!';
   const faltam = rodadaDaLava - rodada;

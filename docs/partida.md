@@ -10,7 +10,8 @@ Condução da partida (`src/partida`), HUD, sons (`src/efeitos`), continuar part
 - Mira: puxar na tela ou usar a barra de força e os botões de girar. Soltar não lança; só o botão "Lançar!".
 - Todas as pessoas eliminadas: "Ver até o fim" ou "Sair".
 - Música tensa: lava subindo e alguma pessoa a até 6 casas (`lavaPerto`).
-- A faixa da bola de fogo só conta o resultado quando a bola cai, e o som da explosão segue o ritmo da cena.
+- A faixa da bola de fogo aparece quando a cena avisa o impacto (`aviso.impacto`); o som da explosão segue o ritmo da cena.
+- Toque duplo: o painel ignora escolhas por 350 ms depois de mudar (`src/partida/trava.ts`). Roteiros de teste precisam esperar esse tempo.
 
 ## Botão voltar e Esc
 

@@ -647,7 +647,7 @@ export class Cena implements ContratoCena {
     );
     await encenarJogada(
       eventos,
-      { mover: (grupo, pisou) => this.mover(grupo, pisou), efeito: (e) => this.efeito(e) },
+      { mover: (grupo, pisou) => this.mover(grupo, pisou), efeito: (e) => this.efeito(e, aviso) },
       aviso,
     );
     // o estado manda: o que a animação não cobriu se acerta aqui
@@ -760,7 +760,7 @@ export class Cena implements ContratoCena {
     await Promise.all(feitos);
   }
 
-  private async atirar(e: Extract<Evento, { tipo: 'bolaDeFogo' }>): Promise<void> {
+  private async atirar(e: Extract<Evento, { tipo: 'bolaDeFogo' }>, aviso: AvisoDaCena): Promise<void> {
     this.sairDaMira();
     const impacto = new Vector3(e.impacto.x, TOPO_DA_CASA + 0.2, e.impacto.z);
     this.particulas.emitir('brasas', CRATERA, FOGO);
@@ -776,6 +776,7 @@ export class Cena implements ContratoCena {
       }
     });
     this.bolaDeFogo.visible = false;
+    aviso.impacto?.();
     await this.explodir(impacto, e.atingidos);
   }
 
@@ -817,7 +818,7 @@ export class Cena implements ContratoCena {
     await this.animar(700, () => {});
   }
 
-  private async efeito(e: Exclude<Evento, Moveu>): Promise<void> {
+  private async efeito(e: Exclude<Evento, Moveu>, aviso: AvisoDaCena): Promise<void> {
     switch (e.tipo) {
       case 'caiu':
         if (e.efeito === 'comum') return;
@@ -882,7 +883,7 @@ export class Cena implements ContratoCena {
         this.particulas.emitir('brasas', CRATERA, FOGO);
         return this.pulinho([e.cor], 0.8, 0, 350);
       case 'bolaDeFogo':
-        return this.atirar(e);
+        return this.atirar(e, aviso);
       case 'eventoGeral':
         if (e.evento === 'terremoto') return this.terremoto();
         if (e.evento === 'vento') return this.ventania();

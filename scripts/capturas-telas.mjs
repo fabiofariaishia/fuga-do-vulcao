@@ -244,6 +244,13 @@ async function percorrer(navegador, medida, viewport) {
   assert.equal(await chave.getAttribute('aria-checked'), 'false', 'ajustes persistem');
   assert.equal(await pagina.getByRole('slider', { name: 'Volume: efeitos' }).inputValue(), '60');
 
+  // Créditos: as músicas e a licença da fonte vão dentro do app
+  await pagina.getByRole('link', { name: 'Créditos' }).click();
+  await pagina.getByRole('heading', { name: 'Fonte' }).waitFor();
+  assert.equal(await pagina.locator('.lista-creditos li').count(), 8, 'uma linha por música');
+  assert.match(await pagina.locator('.licenca').textContent(), /SIL OPEN FONT LICENSE/i);
+  await foto('13-creditos');
+
   await pagina.goto(`${base}#/pausa`);
   const corte = await pagina.locator('.camada').evaluate((el) => el.scrollHeight - el.clientHeight);
   if (corte > 0) problemas.push(`${medida} pausa: passa ${corte} px da altura da tela`);

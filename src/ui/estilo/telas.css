@@ -232,6 +232,12 @@ a.botao { text-decoration: none; text-align: center; line-height: 1.15; }
 .ajustes .segmentos { margin-bottom: 12px; }
 .ajustes .musica { margin-top: 8px; }
 .ajustes .aviso { grid-column: 1 / -1; min-height: 1.3em; display: block; }
+.ajustes .creditos-botao { grid-column: 1 / -1; justify-self: center; }
+
+/* ---------- Créditos ---------- */
+.lista-creditos { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.lista-creditos li { display: grid; overflow-wrap: anywhere; }
+.licenca { margin: 8px 0 0; max-height: 50dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .85rem; }
 
 /* ---------- Demonstrações ---------- */
 .demonstracao { align-items: center; justify-content: center; }
