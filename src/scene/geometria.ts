@@ -8,7 +8,7 @@ export const RAIO_DA_CASA = 0.62;
 /** Face de cima das casas, onde os exploradores pisam. */
 export const TOPO_DA_CASA = 0.3;
 export const RAIO_DA_BASE_DO_VULCAO = 3.05;
-export const RAIO_DO_EXPLORADOR = 0.4;
+export const RAIO_DO_EXPLORADOR = 0.6;
 export const CRATERA = new Vector3(0, 3.35, 0);
 export const LUGAR_DO_DADO = { x: 10.2, z: 10.2 };
 export const LUGAR_DO_BARCO = { x: 1.9, z: -13.1 };
@@ -16,10 +16,10 @@ export const LUGAR_DO_TEMPLO = { x: 6.25, z: -0.75 };
 
 /** Com mais de um na casa, os lugares (x, z) e o tamanho de cada um. */
 const ARRUMACOES: readonly { escala: number; lugares: readonly (readonly [number, number])[] }[] = [
-  { escala: 1, lugares: [[0, 0]] },
-  { escala: 0.86, lugares: [[-0.37, 0], [0.37, 0]] },
-  { escala: 0.76, lugares: [[-0.36, -0.28], [0.36, -0.28], [0, 0.34]] },
-  { escala: 0.72, lugares: [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]] },
+  { escala: 1.35, lugares: [[0, 0]] },
+  { escala: 1.1, lugares: [[-0.68, 0], [0.68, 0]] },
+  { escala: 0.95, lugares: [[-0.6, -0.5], [0.6, -0.5], [0, 0.62]] },
+  { escala: 0.88, lugares: [[-0.56, -0.72], [0.56, -0.72], [-0.56, 0.72], [0.56, 0.72]] },
 ];
 
 export interface Lugar {

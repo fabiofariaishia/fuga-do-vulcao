@@ -17,8 +17,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pontoDeQueda } from '../engine/bola';
 import type { EstadoJogo, Evento, Motivo } from '../engine/tipos';
 import { CASAS } from '../engine/trilha';
-import type { Cor } from '../shared/config';
+import { APARENCIA_PADRAO, type Aparencia, type Cor } from '../shared/config';
 import type { Ajustes } from '../ui/armazenamento';
+import { materialDoExplorador, montarExplorador } from './boneco';
 import { CameraDoJogo, type Area } from './camera';
 import { criarLava } from './lava';
 import { montarCasas, type MalhaDasCasas } from './casas';
@@ -127,7 +128,12 @@ export class Cena implements ContratoCena {
   private largura = 1;
   private altura = 1;
 
-  constructor(private canvas: HTMLCanvasElement, estado: EstadoJogo) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    estado: EstadoJogo,
+    /** Roupa de cada um; quem faltar usa `APARENCIA_PADRAO`. */
+    aparencias: Partial<Record<Cor, Aparencia>> = {},
+  ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setClearColor('#0f87b3');
     // o cenário não se mexe: a sombra é calculada uma vez e refeita só quando algo desmorona
@@ -153,7 +159,10 @@ export class Cena implements ContratoCena {
 
     this.vez = estado.jogadores[estado.vez]!.cor;
     this.bonecos = estado.jogadores.map((j) => ({ cor: j.cor, casa: j.casa, eliminado: j.eliminado, preso: j.preso, escudo: j.escudo }));
-    this.exploradores = new Exploradores(this.bonecos.map((b) => corDoJogador(b.cor)), reflexo);
+    this.exploradores = new Exploradores(
+      this.bonecos.map((b) => montarExplorador(b.cor, aparencias[b.cor] ?? APARENCIA_PADRAO)),
+      materialDoExplorador(reflexo),
+    );
     this.dados = [criarDado(), criarDado()];
     for (const d of this.dados) {
       d.castShadow = false;
@@ -355,7 +364,7 @@ export class Cena implements ContratoCena {
   /** Onde cada explorador deve ficar, com quem está preso afundado na areia. */
   private alvos() {
     return arrumar(this.bonecos).map((l, i) => ({
-      posicao: new Vector3(l.x, l.y - (this.bonecos[i]!.preso ? 0.42 * l.escala : 0), l.z),
+      posicao: new Vector3(l.x, l.y - (this.bonecos[i]!.preso ? 0.75 * l.escala : 0), l.z),
       escala: l.escala,
       chao: l.y,
     }));
@@ -402,7 +411,7 @@ export class Cena implements ContratoCena {
       this.escudos,
       this.bonecos.flatMap((b) => {
         const v = this.visual(b.cor);
-        return b.escudo && !b.eliminado ? [new Vector3(v.posicao.x + 0.4 * v.escala, v.posicao.y + 0.55 * v.escala, v.posicao.z + 0.3)] : [];
+        return b.escudo && !b.eliminado ? [new Vector3(v.posicao.x + 0.55 * v.escala, v.posicao.y + 0.8 * v.escala, v.posicao.z + 0.35)] : [];
       }),
     );
   }
@@ -416,9 +425,15 @@ export class Cena implements ContratoCena {
     if (this.corDoDado) {
       marcas.push({ posicao: new Vector3(LUGAR_DO_DADO.x, 0.2, LUGAR_DO_DADO.z), escala: 2.5, cor: corDoJogador(this.corDoDado) });
     }
+    // um disco da cor sob cada um, para o olho achar os exploradores antes dos enfeites
+    for (const b of this.bonecos.filter((o) => !o.eliminado)) {
+      const v = this.visual(b.cor);
+      marcas.push({ posicao: v.posicao.clone().setY(v.chao + 0.03), escala: v.escala * 0.95, cor: corDoJogador(b.cor) });
+    }
     if (!vez.eliminado) {
       const v = this.visual(this.vez);
-      marcas.push({ posicao: v.posicao.clone().setY(v.chao + 0.04), escala: v.escala * 0.95, cor: tinta });
+      // quem joga ganha um segundo anel, claro, por fora
+      marcas.push({ posicao: v.posicao.clone().setY(v.chao + 0.04), escala: v.escala * 1.25, cor: BRANCO });
       setas.push({ posicao: this.topoDe(this.vez).add(new Vector3(0, 0.12, 0)), escala: 0.9, cor: tinta });
     }
     for (const id of this.casasTocaveis) {
@@ -426,7 +441,7 @@ export class Cena implements ContratoCena {
     }
     for (const cor of this.tocaveis) {
       const v = this.visual(cor);
-      marcas.push({ posicao: v.posicao.clone().setY(v.chao + 0.09), escala: v.escala * 1.05, cor: BRANCO, pulsa: true });
+      marcas.push({ posicao: v.posicao.clone().setY(v.chao + 0.09), escala: v.escala * 1.3, cor: BRANCO, pulsa: true });
       if (cor !== this.vez) setas.push({ posicao: this.topoDe(cor).add(new Vector3(0, 0.12, 0)), escala: 0.9, cor: corDoJogador(cor) });
     }
     this.aneis.definir(marcas);
@@ -581,7 +596,7 @@ export class Cena implements ContratoCena {
   jogadorNoPonto(x: number, y: number): Cor | null {
     const alvos = this.tocaveis.map((cor) => {
       const v = this.visual(cor);
-      return { id: cor, ...this.naTela(v.posicao.clone().setY(v.posicao.y + 0.7 * v.escala)) };
+      return { id: cor, ...this.naTela(v.posicao.clone().setY(v.posicao.y + 1.2 * v.escala)) };
     });
     return maisPerto(this.local(x, y), alvos, Math.max(36, this.casaEmPixels() * 1.2));
   }
@@ -695,7 +710,7 @@ export class Cena implements ContratoCena {
 
   private emitirNa(cor: Cor, receita: Receita, tinta: Color): void {
     const v = this.visual(cor);
-    this.particulas.emitir(receita, v.posicao.clone().setY(v.posicao.y + 0.5), tinta);
+    this.particulas.emitir(receita, v.posicao.clone().setY(v.posicao.y + 0.9), tinta);
   }
 
   private pulinho(cores: Cor[], altura: number, voltas: number, duracao: number): Promise<void> {
@@ -816,7 +831,7 @@ export class Cena implements ContratoCena {
         const de = this.topoDe(e.cor);
         if (e.para) {
           const v = this.visual(e.cor);
-          this.macaco.position.copy(this.chaoDa(this.boneco(e.cor).casa)).add(new Vector3(v.posicao.x > 0 ? -0.9 : 0.9, 0, 0.3));
+          this.macaco.position.copy(this.chaoDa(this.boneco(e.cor).casa)).add(new Vector3(v.posicao.x > 0 ? -1.25 : 1.25, 0, 0.3));
           this.macaco.visible = true;
           this.particulas.emitir('poeira', this.macaco.position, POEIRA);
           await this.animar(360, (t) => this.macaco.scale.setScalar(1.5 * suave(t)));
@@ -833,12 +848,12 @@ export class Cena implements ContratoCena {
       case 'ganhouEscudo':
         this.boneco(e.cor).escudo = true;
         this.atualizarEnfeites();
-        return this.brilhar(this.visual(e.cor).posicao.clone().setY(1), AZUL, 1, 500);
+        return this.brilhar(this.visual(e.cor).posicao.clone().setY(1.6), AZUL, 1.4, 500);
       case 'defendeu':
         if (e.com === 'escudo') this.boneco(e.cor).escudo = false;
         this.atualizarEnfeites();
         this.emitirNa(e.cor, 'chegada', AZUL);
-        return this.brilhar(this.visual(e.cor).posicao.clone().setY(1), AZUL, 1.3, 650);
+        return this.brilhar(this.visual(e.cor).posicao.clone().setY(1.6), AZUL, 1.7, 650);
       case 'ganhouDadoDourado':
         this.emitirNa(e.cor, 'chegada', OURO);
         return this.pulinho([e.cor], 1.2, 1, 500);
@@ -910,7 +925,7 @@ export class Cena implements ContratoCena {
     const origem = this.barco.position.clone();
     await this.animar(700, (t) => {
       v.posicao.copy(pontoDoArco(de, conves(origem), 2.5 * this.amplitude, t));
-      v.escala = 1.15;
+      v.escala = 1;
       v.chao = v.posicao.y;
     });
     this.particulas.emitir('confete', conves(origem).setY(1.5), tinta);

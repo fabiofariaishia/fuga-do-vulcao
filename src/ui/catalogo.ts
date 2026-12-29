@@ -56,7 +56,7 @@ export const CATALOGO_CASAS: Readonly<Record<TipoCasa, ItemCatalogo>> = {
     bola(24, 24, 20, '#3b7fd4') + linha('M24 24c3 0 3 5-1 5-6 0-7-10 1-11 10-1 13 12 4 17-12 6-24-7-17-18 5-8 17-10 25-4', '#fff', 3.5)),
   desmorona: item('Chão rachado', 'Você passa, mas depois vira um buraco.', 'ruim',
     forma('M5 14h38l-4 26H9z', '#c9a97a') + linha('M22 14l5 8-8 6 7 6-3 6M27 22l9 3M19 28l-8 2') + forma('M36 41l6-2 2 6-6 1z', '#c9a97a')),
-  macaco: item('Macaco', 'Ele leva sua carta para quem está atrás.', 'ruim',
+  macaco: item('Macaco', 'Ele leva sua carta para o último colocado.', 'ruim',
     bola(9, 22, 6, '#8a5530') + bola(39, 22, 6, '#8a5530') + bola(24, 23, 17, '#8a5530') + forma('M24 18c5-7 14-1 10 7 6 5 2 15-10 15s-16-10-10-15c-4-8 5-14 10-7z', '#f2c896') + pontos([[19, 23], [29, 23]], 2.6) + linha('M19 33q5 4 10 0', TRACO, 2.5)),
   vulcao: item('Vulcão', 'Mire e lance uma bola de fogo!', 'vulcao',
     monte + cratera + bola(24, 9, 6, '#ff8a2a') + bola(24, 9, 2.5, '#ffd84a')),
@@ -79,7 +79,7 @@ export const CATALOGO_CARTAS: Readonly<Record<TipoCarta, ItemCatalogo>> = {
     forma('M24 20c-2 10-10 14-20 13 4 8 16 10 20-2 4 12 16 10 20 2-10 1-18-3-20-13z', '#ffd21f') + forma('M24 20c-6-5-4-12-2-16h6c-2 6 4 9-4 16z', '#ffe66b') + forma('M22 4h6v-2h-6z', '#6e3f1c')),
   bolaDeFogo: item('Bola de fogo', 'Mire e jogue: quem for atingido volta 3 casas.', 'vulcao',
     forma('M45 3c-4 8-3 10 0 13-6 0-6 4-5 8a15 15 0 1 1-18-12c5-1 4-4 3-7 5 1 6 4 9 3s7-4 11-5z', '#ff6b1a') + bola(25, 29, 10, '#ffb21a') + bola(23, 31, 5, '#fff0a0')),
-  nemVem: item('Nem vem!', 'Só contra bola de fogo, ímã ou troca.', 'bom',
+  nemVem: item('Nem vem!', 'Só contra jogadores: bola, ímã e troca. Erupção, não.', 'bom',
     bola(24, 24, 21, '#d92b1f') + forma('M16 27v-12a2.500 2.500 0 0 1 5 0v8-12a2.500 2.500 0 0 1 5 0v12-10a2.500 2.500 0 0 1 5 0v11-6a2.500 2.500 0 0 1 5 0v13c0 7-4 11-10 11s-8-3-13-12c-1-4 2-4 4-2z', '#fff3d6')),
 };
 

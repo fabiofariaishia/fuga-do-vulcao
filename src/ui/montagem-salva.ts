@@ -1,5 +1,6 @@
-import { AJUDAS, CORES, REGRAS_PADRAO, type Ajudas, type Cor, type Regras } from '../shared/config';
+import { AJUDAS, CORES, REGRAS_PADRAO, type Ajudas, type Aparencia, type Cor, type Regras } from '../shared/config';
 import type { Deposito, Jogador } from './armazenamento';
+import { lerAparencia } from './aparencia';
 import { limparNome, type Assento, type Rascunho } from './partida-config';
 
 export const CHAVE_MONTAGEM = 'fugavulcao.montagem';
@@ -38,6 +39,8 @@ export function lerMontagem(deposito: Deposito, jogadores: readonly Jogador[]): 
   const digitados = comoObjeto(bruto.nomes);
   const assentos = {} as Record<Cor, Assento>;
   const nomes: Partial<Record<Cor, string>> = {};
+  const roupas = comoObjeto(bruto.aparencias);
+  const aparencias: Partial<Record<Cor, Aparencia>> = {};
   const sentados = new Set<string>();
   for (const cor of CORES) {
     const { tipo, jogadorId, nivel } = comoObjeto(salvos[cor]);
@@ -55,8 +58,9 @@ export function lerMontagem(deposito: Deposito, jogadores: readonly Jogador[]): 
       assentos[cor] = { tipo: 'vazio' };
     }
     if (nome) nomes[cor] = nome;
+    if (roupas[cor] !== undefined) aparencias[cor] = lerAparencia(roupas[cor]);
   }
   const tipos = CORES.map((c) => assentos[c].tipo);
   if (tipos.filter((t) => t !== 'vazio').length < 2 || !tipos.includes('humano')) return undefined;
-  return { assentos, regras: lerRegras(bruto.regras), nomes };
+  return { assentos, regras: lerRegras(bruto.regras), nomes, aparencias };
 }

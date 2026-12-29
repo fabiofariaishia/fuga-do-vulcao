@@ -241,7 +241,8 @@ function vegetacao(): BufferGeometry[] {
       feitos++;
     }
   };
-  espalhar(22, 0.55, 2.2, (x, z) => palmeira(x, z, 1.35 + sorte() * 0.7, sorte() * 6.28));
+  // baixas, para os exploradores serem o que mais aparece
+  espalhar(20, 0.55, 1.6, (x, z) => palmeira(x, z, 1 + sorte() * 0.5, sorte() * 6.28));
   espalhar(16, 0.45, 0.6, (x, z) => [rocha(x, 0.18, z, 0.3 + sorte() * 0.22, '#9aa3a8'), rocha(x + 0.34, 0.08, z + 0.1, 0.18, '#7f8a92')]);
   espalhar(60, 0.3, 0.5, (x, z) => [
     rocha(x, 0.14, z, 0.3, '#2f8f3c', 0.8),
