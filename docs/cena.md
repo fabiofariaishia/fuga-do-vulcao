@@ -44,7 +44,7 @@
 | Em pé | 1363x1906 | 2005 | 16,7 ms | 16,7 ms | 66,6 ms (um quadro, na chuva de cartas) |
 | Deitado | 2276x1136 | 2012 | 16,7 ms | 16,8 ms | 33,4 ms |
 
-O Chrome do aparelho entregou no máximo 60 quadros por segundo; falta medir os 90 no APK. A tabela acima é anterior aos bonecos personalizáveis.
+O Chrome do aparelho entregou no máximo 60 quadros por segundo. A tabela acima é anterior aos bonecos personalizáveis; a medição do APK está mais abaixo.
 
 ### Jogo completo (build de produção, `vite preview`, 29/12/2026)
 
@@ -60,6 +60,29 @@ O Chrome do aparelho entregou no máximo 60 quadros por segundo; falta medir os 
 Meta (mediana até 16,7 ms e p95 até 33 ms) cumprida, sem mudar pixels, sombras ou partículas.
 
 Leitura a essa resolução (capturas do aparelho, com a barra do Chrome): as famílias das casas se distinguem pelo formato e os símbolos se reconhecem; os bonecos são o que mais aparece, e os chapéus os diferenciam. Ressalva: bonecos em casas vizinhas, uma atrás da outra, se cobrem em parte (o tamanho de quem está sozinho é a causa; baixar de 1,35 reduz).
+
+### APK no tablet (29/12/2026)
+
+App `br.com.fugadovulcao` no Redmi Pad 2 (Android 15, WebView 159.0.8154.107), tela a 90 Hz, medido pelo WebView de depuração (CDP). Mesmos estados e cenários do item anterior, 30 s por orientação, 1 pessoa e 3 robôs, intervalos em que a cena desenhou.
+
+| Orientação | Canvas | Mediana | p95 | Pior |
+|---|---|---|---|---|
+| Em pé (1ª vez) | 1274x2039 | 11,2 ms | 22,4 ms | 78,1 ms |
+| Em pé (repetida) | 1274x2039 | 11,2 ms | 22,6 ms | 67,2 ms |
+| Deitado | 2039x1274 | 11,2 ms | 22,4 ms | 100,4 ms |
+
+A meta (mediana até 16,7 ms, p95 até 33 ms) é cumprida no conjunto. **Exceção:** no cenário de andar com a lava subindo a mediana fica em 22,2 ms (45 quadros por segundo) e o p95 em 33,4 ms, nas três medições; não é aquecimento. Causa não investigada.
+
+Conferido no aparelho, com toques por `adb shell input`:
+
+- Duas partidas Rápidas inteiras, 1 pessoa contra 1 robô (uma vitória de cada), com toque no dado da ilha e no botão, carta, escolha de caminho e mira (arrasto e "Lançar!").
+- Voltar: no menu minimiza, em Ajustes volta ao menu, na partida pergunta se quer sair, larga a carta escolhida e é ignorado na mira (de propósito).
+- Girar na vez de jogar e na mira, minimizar e voltar, encerrar o processo e "Continuar partida": o estado volta igual.
+- Som: cada botão desliga só o seu; com a lava perto a faixa muda; em segundo plano os dois contextos de áudio ficam suspensos. O volume do aparelho não foi alterado.
+- Memória (PSS): 256 MB no menu recém-aberto, até 371 MB em partida, 294 MB no fim. Bateria a 42% (no cabo), temperatura de 30 para 32 °C, sem redução por calor. `logcat` sem travamento.
+- A trava contra toque duplo ignora, sem aviso, toques nos 350 ms depois de o painel mudar (comportamento esperado).
+
+Ressalvas: a bandeja do dado encosta na borda direita com o tablet em pé, e a página registra no console "Error injecting safe area CSS" ao carregar (sem efeito visível).
 
 ## Demonstração
 
