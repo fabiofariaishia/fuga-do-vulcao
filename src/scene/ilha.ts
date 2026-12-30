@@ -17,7 +17,7 @@ import {
 } from 'three';
 import { CASAS } from '../engine/trilha';
 import { LUGAR_DO_BARCO, LUGAR_DO_DADO, LUGAR_DO_TEMPLO, RAIO_DA_BASE_DO_VULCAO } from './geometria';
-import { acaso, circulo, disco, fita, fundir, pintar, vara } from './materiais';
+import { acaso, circulo, deCimaParaBaixo, disco, fita, fundir, pintar, vara } from './materiais';
 
 type XZ = readonly [number, number];
 
@@ -30,16 +30,28 @@ function costa(folga: number, lados = 72): XZ[] {
   });
 }
 
-/** O mar não recebe luz: é o que mais cobre a tela, e assim cada pixel custa o mínimo. */
+/** Faixa do mar entre duas distâncias da costa. */
+function faixaDoMar(dentro: number, fora: number, cor: string): BufferGeometry[] {
+  const [a, b] = [costa(dentro), costa(fora)];
+  return a.map((p, i) => {
+    const q = (i + 1) % a.length;
+    const lados = [p, a[q]!, b[q]!, b[i]!];
+    const centro: XZ = [lados.reduce((s, v) => s + v[0], 0) / 4, lados.reduce((s, v) => s + v[1], 0) / 4];
+    return disco(centro, lados, -0.6, cor);
+  });
+}
+
+/**
+ * O mar não recebe luz e é desenhado por último, em anéis só onde aparece: nada de pintar por baixo
+ * da ilha. O mar aberto é a própria cor de fundo do renderizador.
+ */
 export function criarMar(): Mesh {
-  const anel = (folga: number, y: number, cor: string) => disco([0, 0], costa(folga), y, cor);
   const partes = [
-    disco([0, 0], circulo(0, 0, 160, 32), -0.62, '#0f87b3'),
-    anel(4.4, -0.61, '#149abf'),
-    anel(2.6, -0.6, '#22b4c6'),
-    anel(1.35, -0.59, '#b9efe6'),
-    anel(1.1, -0.58, '#35c6c8'),
-    anel(0.55, -0.57, '#ffffff'),
+    ...faixaDoMar(-0.3, 0.55, '#ffffff'),
+    ...faixaDoMar(0.55, 1.1, '#35c6c8'),
+    ...faixaDoMar(1.1, 1.35, '#b9efe6'),
+    ...faixaDoMar(1.35, 2.6, '#22b4c6'),
+    ...faixaDoMar(2.6, 4.4, '#149abf'),
   ];
   // marolas, paradas como num brinquedo
   const sorte = acaso(5);
@@ -49,7 +61,9 @@ export function criarMar(): Mesh {
     const [x, z] = [r * Math.cos(a), r * Math.sin(a)];
     partes.push(fita([[x - 0.5, z], [x - 0.2, z - 0.16], [x + 0.1, z], [x + 0.4, z - 0.16]], 0.09, -0.56, '#5cc3d8'));
   }
-  return new Mesh(fundir(partes), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+  const mar = new Mesh(fundir(partes), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+  mar.renderOrder = 2;
+  return mar;
 }
 
 /** Parede da costa, da beira do mar ao chão. */
@@ -281,7 +295,9 @@ export function criarIlha(): Mesh {
   ];
   // o disco do dado fica fora da ilha: sombra suave no mar
   partes.push(pintar(new CircleGeometry(1.95, 32).rotateX(-Math.PI / 2).translate(LUGAR_DO_DADO.x, -0.55, LUGAR_DO_DADO.z), '#0f87b3'));
-  const malha = new Mesh(fundir(partes), new MeshLambertMaterial({ vertexColors: true }));
+  const malha = new Mesh(deCimaParaBaixo(fundir(partes)), new MeshLambertMaterial({ vertexColors: true }));
+  // depois de casas, lava e bonecos, e antes do mar
+  malha.renderOrder = 1;
   malha.castShadow = true;
   malha.receiveShadow = true;
   return malha;

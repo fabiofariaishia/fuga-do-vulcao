@@ -71,7 +71,17 @@ App `br.com.fugadovulcao` no Redmi Pad 2 (Android 15, WebView 159.0.8154.107), t
 | Em pé (repetida) | 1274x2039 | 11,2 ms | 22,6 ms | 67,2 ms |
 | Deitado | 2039x1274 | 11,2 ms | 22,4 ms | 100,4 ms |
 
-A meta (mediana até 16,7 ms, p95 até 33 ms) é cumprida no conjunto. **Exceção:** no cenário de andar com a lava subindo a mediana fica em 22,2 ms (45 quadros por segundo) e o p95 em 33,4 ms, nas três medições; não é aquecimento. Causa não investigada.
+A meta (mediana até 16,7 ms, p95 até 33 ms) é cumprida no conjunto. Nessas três medições o cenário de andar ficou em 22,2 ms (45 quadros por segundo). Ele era sempre o primeiro da rodada: repetindo em outra ordem, o mesmo cenário dá 11,2 ou 22,3 ms. A queda é intermitente e não depende da lava.
+
+#### Causa e correção (29/12/2026)
+
+Cada quadro custava perto do limite de 11,1 ms e às vezes perdia o vsync. Na demo (build de produção, Chrome do tablet), renderizando sem parar com 4 vezes os pixels, o quadro levava 30,0 ms; sem o mar, 22,0; com ilha e mar desenhados de cima para baixo, 26,5; sem a sombra na ilha e nas casas, 25,3; sem a lava, 30,8 (ela não custa nada). CPU: 4 ms por quadro, andando ou não.
+
+- O mar era pintado em seis discos inteiros, por baixo da ilha e repetindo a cor de fundo. Agora são anéis só onde aparece, desenhados por último.
+- Ilha e casas têm os triângulos ordenados do mais alto ao mais baixo: o escondido é recusado antes de gastar luz e sombra.
+- A aparência, os pixels, as sombras e as partículas não mudaram.
+
+**Falta medir a correção no tablet:** o aparelho passou a ser usado por outra pessoa durante o trabalho, e a medição parou ali. Repetir o roteiro de quadros no próximo APK.
 
 Conferido no aparelho, com toques por `adb shell input`:
 
@@ -82,7 +92,7 @@ Conferido no aparelho, com toques por `adb shell input`:
 - Memória (PSS): 256 MB no menu recém-aberto, até 371 MB em partida, 294 MB no fim. Bateria a 42% (no cabo), temperatura de 30 para 32 °C, sem redução por calor. `logcat` sem travamento.
 - A trava contra toque duplo ignora, sem aviso, toques nos 350 ms depois de o painel mudar (comportamento esperado).
 
-Ressalvas: a bandeja do dado encosta na borda direita com o tablet em pé, e a página registra no console "Error injecting safe area CSS" ao carregar (sem efeito visível).
+Ressalva: a página registra no console "Error injecting safe area CSS" ao carregar (sem efeito visível). A bandeja do dado, que encostava na borda direita em pé, foi recuada para o centro e entrou no enquadramento; conferida em 1280x800, 800x1280, 412x915, 915x412 e 711x1138 (o tamanho do tablet em pé).
 
 ## Demonstração
 

@@ -10,7 +10,10 @@ export const TOPO_DA_CASA = 0.3;
 export const RAIO_DA_BASE_DO_VULCAO = 3.05;
 export const RAIO_DO_EXPLORADOR = 0.6;
 export const CRATERA = new Vector3(0, 3.35, 0);
-export const LUGAR_DO_DADO = { x: 10.2, z: 10.2 };
+/** No mar, à frente e à direita; recuada para o centro, para caber na tela em pé. */
+export const LUGAR_DO_DADO = { x: 9, z: 10.9 };
+/** Com a sombra dela no mar. */
+export const RAIO_DA_BANDEJA = 1.95;
 export const LUGAR_DO_BARCO = { x: 1.9, z: -13.1 };
 export const LUGAR_DO_TEMPLO = { x: 6.25, z: -0.75 };
 

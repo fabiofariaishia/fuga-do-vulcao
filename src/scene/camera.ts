@@ -1,5 +1,6 @@
 /** Câmera que enquadra a ilha na área livre da tela e orbita com limites. */
 import { PerspectiveCamera, Vector3 } from 'three';
+import { LUGAR_DO_DADO, RAIO_DA_BANDEJA } from './geometria';
 import * as Vistas from './vista';
 import type { Movimento, Ponto, Vista } from './vista';
 
@@ -21,7 +22,12 @@ for (let i = 0; i < 24; i++) {
   CANTOS.push(new Vector3(12.7 * Math.cos(a), 0, 12.7 * Math.sin(a)));
 }
 CANTOS.push(new Vector3(0, 4.3, 0), new Vector3(1.9, 2.8, -13.6), new Vector3(3.6, 0, -13.4));
-CANTOS.push(new Vector3(11.9, 0, 10.2), new Vector3(10.2, 0, 11.9));
+// a bandeja inteira, com respiro
+for (let i = 0; i < 16; i++) {
+  const a = (i / 16) * Math.PI * 2;
+  const r = RAIO_DA_BANDEJA + 0.35;
+  CANTOS.push(new Vector3(LUGAR_DO_DADO.x + r * Math.cos(a), 0, LUGAR_DO_DADO.z + r * Math.sin(a)));
+}
 
 export class CameraDoJogo {
   readonly camera = new PerspectiveCamera(30, 1, 1, 400);

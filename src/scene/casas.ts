@@ -8,7 +8,7 @@ import {
 import type { TipoCasa } from '../engine/tipos';
 import { CASAS } from '../engine/trilha';
 import { RAIO_DA_CASA, TOPO_DA_CASA } from './geometria';
-import { circulo, disco, fita, fundir, pintar } from './materiais';
+import { circulo, deCimaParaBaixo, disco, fita, fundir, pintar } from './materiais';
 
 type XZ = readonly [number, number];
 
@@ -189,7 +189,7 @@ export function montarCasas(desmoronadas: ReadonlySet<number>): MalhaDasCasas {
   const trechos: MalhaDasCasas['trechos'] = [];
   let inicio = 0;
   const partes = CASAS.map((c) => {
-    const casa = fundir(pecasDaCasa(c.id, desmoronadas.has(c.id)));
+    const casa = deCimaParaBaixo(fundir(pecasDaCasa(c.id, desmoronadas.has(c.id))));
     const total = casa.getAttribute('position').count;
     trechos.push({ inicio, total });
     inicio += total;

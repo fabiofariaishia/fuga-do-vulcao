@@ -36,6 +36,23 @@ export function fundir(partes: BufferGeometry[]): BufferGeometry {
   return fundida;
 }
 
+/**
+ * Reordena os triângulos do mais alto ao mais baixo. Visto de cima, o que está escondido embaixo
+ * é recusado pela profundidade antes de gastar luz e sombra: o desenho é o mesmo, mais barato.
+ */
+export function deCimaParaBaixo(g: BufferGeometry): BufferGeometry {
+  const posicao = g.getAttribute('position');
+  const alturas = Array.from({ length: posicao.count / 3 }, (_, t) => posicao.getY(t * 3) + posicao.getY(t * 3 + 1) + posicao.getY(t * 3 + 2));
+  const ordem = alturas.map((_, t) => t).sort((a, b) => alturas[b]! - alturas[a]!);
+  for (const atributo of Object.values(g.attributes) as BufferAttribute[]) {
+    const vertices = atributo.array;
+    const porTriangulo = atributo.itemSize * 3;
+    const copia = vertices.slice();
+    ordem.forEach((de, para) => vertices.set(copia.subarray(de * porTriangulo, (de + 1) * porTriangulo), para * porTriangulo));
+  }
+  return g;
+}
+
 /** Sorteio repetível, só para a aparência: a ilha é sempre a mesma. */
 export function acaso(semente: number): () => number {
   let s = semente;
